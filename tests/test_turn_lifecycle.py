@@ -11,6 +11,75 @@ from capabledeputy.llm.types import FinishReason, LLMResponse
 from tests.daemon_integration import running_daemon
 
 
+async def test_request_history_survives_manager_restart(tmp_path: Path) -> None:
+    from capabledeputy.daemon.turn_lifecycle import TurnLifecycleManager
+
+    async with running_daemon(tmp_path) as running:
+        running.app.llm_client = FakeLLMClient(responses=[LLMResponse(content="history survives")])
+        session_id = await _new_session(running)
+        started = await running.client.call(
+            "session.turn.start",
+            {
+                "session_id": session_id,
+                "message": "hello",
+                "client_id": "test",
+            },
+        )
+        turn_id = started["turn"]["id"]
+        await _wait_for_status(running, turn_id, "completed")
+        manager = TurnLifecycleManager(running.app, max_events_per_turn=1)
+        restored = (await manager.get(turn_id))["turn"]
+        assert restored["status"] == "completed"
+        assert restored["live"] is False
+        assert restored["result"]["content"] == "history survives"
+        listed = await manager.list(session_id=__import__("uuid").UUID(session_id))
+        assert any(t["id"] == turn_id for t in listed["turns"])
+        first = await manager.events_since(turn_id, limit=2)
+        assert len(first["events"]) == 2
+        assert first["has_more"] is True
+        rest = await manager.events_since(turn_id, cursor=first["next_cursor"], limit=500)
+        assert all(e["cursor"] > first["next_cursor"] for e in rest["events"])
+        assert any(e["type"] == "completed" for e in rest["events"])
+        assert rest["has_more"] is False
+        with pytest.raises(RuntimeError, match="not found"):
+            await manager.get("missing")
+        with pytest.raises(RuntimeError, match="not found"):
+            await manager.cancel(turn_id)
+
+
+def test_archived_active_request_is_interrupted_not_resumed() -> None:
+    from capabledeputy.daemon.turn_lifecycle import TurnLifecycleManager
+
+    snapshot = {"status": "running", "id": "archived"}
+    restored = TurnLifecycleManager._archived_snapshot(snapshot)
+    assert restored["status"] == "interrupted"
+    assert restored["history_incomplete"] is True
+    assert snapshot["status"] == "running"
+
+
+async def test_request_history_rpc_survives_app_restart(tmp_path: Path) -> None:
+    async with running_daemon(tmp_path) as running:
+        running.app.llm_client = FakeLLMClient([LLMResponse(content="durable reply")])
+        session_id = await _new_session(running)
+        started = await running.client.call(
+            "session.turn.start",
+            {
+                "session_id": session_id,
+                "message": "hello",
+                "client_id": "test",
+            },
+        )
+        turn_id = started["turn"]["id"]
+        await _wait_for_status(running, turn_id, "completed")
+    async with running_daemon(tmp_path) as restarted:
+        restored = await restarted.client.call("session.turn.get", {"turn_id": turn_id})
+        assert restored["turn"]["status"] == "completed"
+        assert restored["turn"]["live"] is False
+        events = await restarted.client.call("session.turn.events", {"turn_id": turn_id})
+        assert any(e["type"] == "completed" for e in events["events"])
+        assert restarted.app.turns.snapshot()["active_count"] == 0
+
+
 class _SlowLLM:
     async def respond(self, messages, tools) -> LLMResponse:
         await anyio.sleep(10)

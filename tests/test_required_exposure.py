@@ -1,3 +1,5 @@
+from typing import cast
+
 import pytest
 
 from capabledeputy.mode.dispatcher import ExecutionMode, ModeSelectionError, select_mode
@@ -27,5 +29,25 @@ def test_invalid_requirement_fails_closed():
         select_mode(
             LabelState(),
             ToolRegistry(),
-            required_modes=frozenset({"turn_level"}),  # type: ignore[arg-type]
+            required_modes=cast(frozenset[ExecutionMode], frozenset({"turn_level"})),
+        )
+
+
+def test_forced_required_sealed_cannot_invent_a_sandbox():
+    with pytest.raises(ModeSelectionError, match="no usable SandboxActuator"):
+        select_mode(
+            LabelState(),
+            ToolRegistry(),
+            force_mode=ExecutionMode.SEALED,
+            required_modes=frozenset({ExecutionMode.SEALED}),
+        )
+
+
+def test_forced_required_projection_cannot_invent_an_extractor():
+    with pytest.raises(ModeSelectionError, match="no usable extraction tool"):
+        select_mode(
+            LabelState(),
+            ToolRegistry(),
+            force_mode=ExecutionMode.DUAL_LLM,
+            required_modes=frozenset({ExecutionMode.DUAL_LLM}),
         )

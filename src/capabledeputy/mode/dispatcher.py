@@ -135,6 +135,29 @@ def select_mode(
         raise ModeSelectionError(
             f"selected {mode.value} violates required handling; no widening fallback permitted"
         )
+    if (
+        required_modes is not None
+        and mode == ExecutionMode.SEALED
+        and (
+            not has_sandbox_actuator
+            or (session is not None and not visible_tool_surface_offers_sandbox(registry, session))
+        )
+    ):
+        raise ModeSelectionError(
+            "required sealed handling has no usable SandboxActuator-backed tool; "
+            "no widening fallback permitted"
+        )
+    if required_modes is not None and mode == ExecutionMode.DUAL_LLM:
+        available = (
+            visible_tools(registry, session, mode, posture)
+            if session is not None
+            else registry.list()
+        )
+        if not any(tool.effect_class == "data.read_quarantined" for tool in available):
+            raise ModeSelectionError(
+                "required quarantined handling has no usable extraction tool; "
+                "no widening fallback permitted"
+            )
     return mode, reason
 
 

@@ -61,3 +61,14 @@ def test_chart_generation_intent_detects_graph_phrases() -> None:
     assert has_chart_generation_intent("make a bar chart of sales by quarter")
     assert has_chart_generation_intent("generate a line graph from this data")
     assert not has_chart_generation_intent("what is the capital of france")
+
+
+def test_local_image_request_with_no_web_search_does_not_force_fetch() -> None:
+    from capabledeputy.agent.chat_turn import has_image_fetch_intent, has_image_generation_intent
+
+    prompt = "Generate one image locally of a fox. Show the image inline; do not use web search."
+    assert not has_image_fetch_intent(prompt)
+    assert has_image_generation_intent(
+        "Generate one image locally of a fox; do not use web search."
+    )
+    assert has_image_fetch_intent("Show a fox image from Wikipedia; do not use web search.")

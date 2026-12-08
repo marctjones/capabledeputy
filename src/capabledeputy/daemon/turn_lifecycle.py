@@ -261,17 +261,35 @@ class TurnLifecycleManager:
     async def get(self, turn_id: str) -> dict[str, Any]:
         async with self._lock:
             turn = self._turns.get(turn_id)
-            if turn is None:
-                raise RuntimeError(f"turn {turn_id} not found")
-            return {"turn": turn.to_dict(include_message=True)}
+            if turn is not None:
+                return {"turn": turn.to_dict(include_message=True)}
+        archived = next(iter(await self._app.store.request_turns(turn_id=turn_id)), None)
+        if archived is None:
+            raise RuntimeError(f"turn {turn_id} not found")
+        return {"turn": self._archived_snapshot(archived)}
+
+    @staticmethod
+    def _archived_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
+        result = {**snapshot, "history_source": "persisted", "live": False}
+        if result["status"] in {"queued", "running", "cancelling"}:
+            result.update(
+                status="interrupted",
+                cancel_reason="daemon restarted; not resumed",
+                history_incomplete=True,
+            )
+        return result
 
     async def list(self, *, session_id: UUID | None = None) -> dict[str, Any]:
         async with self._lock:
             turns = list(self._turns.values())
         if session_id is not None:
             turns = [turn for turn in turns if turn.session_id == session_id]
-        turns.sort(key=lambda turn: turn.created_at)
-        return {"turns": [turn.to_dict(include_message=False) for turn in turns]}
+        snapshots = {
+            t["id"]: self._archived_snapshot(t)
+            for t in await self._app.store.request_turns(str(session_id) if session_id else None)
+        }
+        snapshots.update({turn.id: turn.to_dict(include_message=True) for turn in turns})
+        return {"turns": sorted(snapshots.values(), key=lambda turn: turn["created_at"])}
 
     async def events_since(
         self,
@@ -280,15 +298,15 @@ class TurnLifecycleManager:
         cursor: int = 0,
         limit: int = 200,
     ) -> dict[str, Any]:
-        async with self._lock:
-            if turn_id not in self._turns:
-                raise RuntimeError(f"turn {turn_id} not found")
-            events = [event for event in self._events.get(turn_id, []) if event["cursor"] > cursor]
-        if limit > 0:
-            events = events[:limit]
+        turn = (await self.get(turn_id))["turn"]
+        limit = min(max(int(limit), 1), 500)
+        cursor = max(int(cursor), 0)
+        events = await self._app.store.request_events(turn_id, cursor, limit)
         return {
             "events": events,
             "next_cursor": events[-1]["cursor"] if events else cursor,
+            "has_more": bool(events and events[-1]["cursor"] < turn["cursor"]),
+            "history_incomplete": bool(turn.get("history_incomplete", False)),
         }
 
     def snapshot(self) -> dict[str, Any]:
@@ -531,8 +549,8 @@ class TurnLifecycleManager:
                 )
             except Exception:
                 pass
-            await self._emit(turn_id, event.kind, payload)
             await self._finish_completed(turn_id, payload["result"])
+            await self._emit(turn_id, event.kind, payload)
             return
         elif isinstance(event, TurnInterrupted):
             payload["partial_outcomes"] = [_outcome_to_dict(o) for o in event.partial_outcomes]
@@ -666,6 +684,10 @@ class TurnLifecycleManager:
         events.append(event)
         del events[: -self._max_events_per_turn]
         self._turns[turn_id] = replace(turn, cursor=cursor, updated_at=datetime.now(UTC))
+        await self._app.store.record_request_event(
+            self._turns[turn_id].to_dict(include_message=True),
+            event,
+        )
         await self._app.session_coordinator.emit(
             turn.session_id,
             "turn_event",

@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 from capabledeputy.policy.capabilities import CapabilityKind
 from capabledeputy.policy.effect_class import EffectClass, Operation
 from capabledeputy.policy.labels import label_join
+from capabledeputy.policy.tiers import Tier, is_above
 from capabledeputy.quarantined.extractor import ExtractionError, extract
 from capabledeputy.tools.native.email_delivery import smtp_config_fingerprint
 from capabledeputy.tools.registry import ToolContext, ToolDefinition, ToolResult
@@ -42,7 +43,9 @@ def neutral_recent_request(history: Any) -> bool:
 
 def make_mail_summary_tools(app: App) -> list[ToolDefinition]:
     async def summarize(args: dict[str, Any], context: ToolContext) -> ToolResult:
-        assert app.quarantined_llm is not None
+        extractor = app.quarantined_llm
+        if extractor is None:
+            return ToolResult(output={"ok": False, "error": "extraction_provider_unavailable"})
         if app.cancellation_flags.get(context.session_id, False):
             return ToolResult(output={"ok": False, "error": "cancelled"})
         providers = [
@@ -92,7 +95,12 @@ def make_mail_summary_tools(app: App) -> list[ToolDefinition]:
                 if requested_count is None:
                     requested_count = int(value)
                 read_args["max_results"] = min(20, max(1, requested_count))
-        outcome = await app.tool_client.call_tool(context.session_id, provider.name, read_args)
+        # The raw result belongs only to this trusted extraction handler. The
+        # outer dispatch checks required handling before this source is read;
+        # the planner receives only the independently validated projection.
+        outcome = await app.tool_client.call_tool(
+            context.session_id, provider.name, read_args, result_recipient="internal"
+        )
         if outcome.error or outcome.output is None:
             return ToolResult(
                 output={
@@ -101,6 +109,14 @@ def make_mail_summary_tools(app: App) -> list[ToolDefinition]:
                     "decision": outcome.decision.value,
                 }
             )
+        # The read can discover stricter source labels than its pre-dispatch
+        # metadata. Recheck the actual accumulated labels before any raw value
+        # is supplied to the extractor; selection alone is not admission.
+        if any(
+            is_above(tag.tier, Tier.REGULATED)
+            for tag in app.graph.get(context.session_id).label_state.a
+        ):
+            return ToolResult(output={"ok": False, "error": "mail_source_requires_blind_handling"})
         raw = outcome.output
         if "text" in raw:
             try:
@@ -119,6 +135,13 @@ def make_mail_summary_tools(app: App) -> list[ToolDefinition]:
         for message in raw["messages"]:
             if app.cancellation_flags.get(context.session_id, False):
                 return ToolResult(output={"ok": False, "error": "cancelled", "summaries": rows})
+            if any(
+                is_above(tag.tier, Tier.REGULATED)
+                for tag in app.graph.get(context.session_id).label_state.a
+            ):
+                return ToolResult(
+                    output={"ok": False, "error": "mail_source_requires_blind_handling"}
+                )
             if not message.get("found") or not message.get("body_present"):
                 failures.append({"uid": message.get("uid"), "error": "body_not_available"})
                 continue
@@ -139,12 +162,17 @@ def make_mail_summary_tools(app: App) -> list[ToolDefinition]:
             )
             try:
                 # Fixed reviewed schema, no tools and no model-supplied policy.
-                projection = await extract(
-                    app.quarantined_llm, "EmailTriageItem", json.dumps(message)
-                )
+                projection = await extract(extractor, "EmailTriageItem", json.dumps(message))
             except ExtractionError:
                 failures.append({"uid": message["uid"], "error": "summary_extraction_failed"})
                 continue
+            if any(
+                is_above(tag.tier, Tier.REGULATED)
+                for tag in app.graph.get(context.session_id).label_state.a
+            ):
+                return ToolResult(
+                    output={"ok": False, "error": "mail_source_requires_blind_handling"}
+                )
             rows.append(
                 {
                     "source_id": source["id"],

@@ -26,6 +26,20 @@ async def test_initialize_creates_schema(store_path: Path) -> None:
     store = SessionStore(store_path)
     await store.initialize()
     assert store_path.exists()
+    assert store_path.stat().st_mode & 0o777 == 0o600
+
+
+async def test_request_evidence_is_durable_and_session_scoped(store_path: Path) -> None:
+    store = SessionStore(store_path)
+    snapshot = {"id": "request", "session_id": "session", "status": "completed"}
+    event = {"turn_id": "request", "cursor": 1, "type": "completed"}
+    await store.record_request_event(snapshot, event)
+    reopened = SessionStore(store_path)
+    assert await reopened.request_turns("session") == [snapshot]
+    assert await reopened.request_turns("other") == []
+    assert await reopened.request_events("request", 0, 2) == [event]
+    assert await reopened.request_events("request", 1, 2) == []
+    assert await reopened.request_events("other", 0, 2) == []
 
 
 async def test_upsert_and_get_round_trip(store_path: Path) -> None:

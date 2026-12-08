@@ -511,3 +511,31 @@ async def test_streaming_traces_load_prefill_and_completion_without_content(tmp_
         "completed",
     ]
     assert "peak_memory" not in client.last_generation_metrics
+
+
+async def test_completed_stream_releases_allocator_cache_without_reloading_weights(monkeypatch):
+    import sys
+
+    model = object()
+    client = MLXLLMClient()
+    events = []
+    monkeypatch.setattr(
+        client, "_load_model_sync", lambda: (model, SimpleNamespace(chat_template=None))
+    )
+
+    def stream(actual_model, *args, **kwargs):
+        assert actual_model is model
+        events.append("generate")
+        yield SimpleNamespace(text="Complete response")
+
+    monkeypatch.setattr(
+        "capabledeputy.llm.mlx_client.import_module",
+        lambda _: SimpleNamespace(
+            stream_generate=stream, clear_cache=lambda: events.append("clear")
+        ),
+    )
+    monkeypatch.setitem(
+        sys.modules, "mlx.core", SimpleNamespace(clear_cache=lambda: events.append("clear"))
+    )
+    assert (await client.respond([], [])).content == "Complete response"
+    assert events == ["generate", "clear"]

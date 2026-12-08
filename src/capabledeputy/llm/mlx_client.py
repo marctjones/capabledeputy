@@ -21,6 +21,7 @@ import math
 import os
 import re
 import stat
+import sys
 import threading
 import time
 from collections.abc import AsyncGenerator
@@ -362,7 +363,14 @@ class MLXLLMClient:
         path = os.environ.get("CAPDEP_MLX_RESOURCE_METRICS")
         if not path:
             return
-        stages = {"load_started", "load_completed", "prefill", "first_token", "completed"}
+        stages = {
+            "load_started",
+            "load_completed",
+            "prefill",
+            "first_token",
+            "completed",
+            "cache_released",
+        }
         if stage not in stages:
             return
         row: dict[str, str | int | float] = {
@@ -505,6 +513,15 @@ class MLXLLMClient:
                                 pass
                         publish(delta)
                 self._resource_trace("completed", began)
+                # A long-lived daemon must not retain the final decoder's
+                # reusable Metal allocations while idle. Keep resident weights,
+                # but return cache memory before admitting the next role/turn.
+                # Real MLX generation already imported core. Avoid initializing
+                # a Metal device merely to clean up a substituted test backend.
+                clear_cache = getattr(sys.modules.get("mlx.core"), "clear_cache", None)
+                if clear_cache is not None:
+                    clear_cache()
+                    self._resource_trace("cache_released", began)
                 publish(None)
             except BaseException as exc:
                 publish(exc)

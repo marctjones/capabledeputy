@@ -167,6 +167,15 @@ def has_wikipedia_lookup_intent(message: str) -> bool:
 def has_image_fetch_intent(message: str) -> bool:
     """True when the user wants a remote/web image, not local generation."""
     stripped = message.strip()
+    # Do not force a web fetch merely because a local-generation request
+    # explicitly forbids web search ("image ... do not use web search").
+    stripped = re.sub(
+        r"\b(?:(?:do\s+not|don't|never)\s+(?:use|perform|run)\s+|no\s+)"
+        r"(?:a\s+)?(?:web\s+search|(?:the\s+)?web)\b",
+        "",
+        stripped,
+        flags=re.IGNORECASE,
+    )
     return bool(stripped and _IMAGE_FETCH_INTENT_RE.search(stripped))
 
 
@@ -245,18 +254,22 @@ def _is_image_fetch_tool_name(name: str | None) -> bool:
 
 
 def image_paths_from_tool_outcome(outcome: ToolCallOutcome) -> frozenset[str]:
-    from capabledeputy.mcp_server.media_results import iter_image_sources_in_value
     from capabledeputy.policy.rules import Decision
 
     if not _is_image_generate_tool_name(outcome.tool_name):
         return frozenset()
     if outcome.decision != Decision.ALLOW:
         return frozenset()
-    paths: set[str] = set()
-    for source, _alt in iter_image_sources_in_value(outcome.output or {}):
-        if is_generated_work_image_path(source):
-            paths.add(normalize_image_path(source))
-    return frozenset(paths)
+    output = outcome.output
+    if not isinstance(output, dict) or output.get("ok") is not True:
+        return frozenset()
+    verification = output.get("verification")
+    if not isinstance(verification, dict) or verification.get("ok") is not True:
+        return frozenset()
+    source = output.get("image_path")
+    if isinstance(source, str) and is_generated_work_image_path(source):
+        return frozenset({normalize_image_path(source)})
+    return frozenset()
 
 
 def allowed_image_generate_paths(outcomes: list[Any]) -> frozenset[str]:

@@ -418,6 +418,48 @@ class LabeledToolClient:
                 tool_name=tool_name,
                 tool_args=args,
             )
+        if required is not None and required <= {"dual_llm", "reference", "sealed"}:
+            tool = self._registry.get(tool_name)
+            exposure_error = None
+            if tool.effect_class == "data.read_quarantined" and "dual_llm" not in required:
+                exposure_error = (
+                    "Quarantined extraction exposes source values to a model; "
+                    "this tool cannot satisfy required reference/sealed handling."
+                )
+            elif (
+                result_recipient == "planner"
+                and tool.capability_kind == CapabilityKind.IMAP_READ
+                and tool.effect_class != "data.read_quarantined"
+            ):
+                exposure_error = (
+                    "Raw mail cannot be returned to the planner under required protected "
+                    "handling; use an admitted quarantined summary or a supported blind path."
+                )
+            if exposure_error is not None:
+                # This is a pre-ingestion refusal, not a claim that selecting a
+                # mode certifies provider admission or universal planner blindness.
+                await self._audit.write(
+                    Event(
+                        event_type=EventType.POLICY_DECIDED,
+                        session_id=session_id,
+                        payload={
+                            "tool": tool_name,
+                            "decision": "DENY",
+                            "rule": "required-exposure-incompatible-tool",
+                            "stage": "required_exposure",
+                            "required_modes": sorted(required),
+                            "result_recipient": result_recipient,
+                            "materialized": False,
+                        },
+                    )
+                )
+                return ToolCallOutcome(
+                    decision=Decision.DENY,
+                    rule="required-exposure-incompatible-tool",
+                    reason=exposure_error,
+                    tool_name=tool_name,
+                    tool_args=args,
+                )
         opaque = (
             result_recipient == "planner"
             and required is not None
@@ -757,6 +799,42 @@ class LabeledToolClient:
                 tool_name=tool_name,
                 tool_args=args,
             )
+
+        # File validity is not authority: the policy decision above still gates
+        # generation. Revalidate local bytes in the daemon instead of trusting
+        # an upstream's claimed success/hash before exposing an attachment.
+        if tool.capability_kind == CapabilityKind.GENERATE_IMAGE and isinstance(
+            result.output, dict
+        ):
+            output = result.output
+            if output.get("ok") is True and "image_path" in output:
+                from pathlib import Path
+
+                from capabledeputy.image_verification import verify_generated_image
+                from capabledeputy.mcp_servers._image_pipeline import load_image_gen_config
+
+                try:
+                    verification = verify_generated_image(
+                        Path(str(output["image_path"])),
+                        output_dir=load_image_gen_config().output_dir,
+                        width=int(bound_args.get("width") or output["width"]),
+                        height=int(bound_args.get("height") or output["height"]),
+                    )
+                    image_path = str(Path(str(output["image_path"])).expanduser().absolute())
+                    alt = str(output.get("alt") or "generated image")
+                    safe_alt = alt.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
+                    safe_alt = safe_alt.replace("\n", " ").replace("\r", " ")
+                    markdown = f"![{safe_alt}]({image_path})"
+                    verified_output = {
+                        **output,
+                        "image_path": image_path,
+                        "verification": verification,
+                        "markdown": markdown,
+                        "content": markdown,
+                    }
+                except Exception as exc:
+                    verified_output = {"ok": False, "error": f"image verification failed: {exc}"}
+                result = _replace_tool_result(result, output=verified_output)
 
         tool_returned_event = Event(
             audit_id=uuid4(),

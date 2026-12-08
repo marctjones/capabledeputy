@@ -187,6 +187,25 @@ class SessionStore:
         self.last_backup_path = outcome.backup_path
         self.last_quarantine_path = outcome.quarantine_path
         self.last_recovery_action = outcome.action
+        # Request traces can include personal text and tool arguments. Keep the
+        # existing state DB (and any existing SQLite sidecars) owner-readable only.
+        self._path.chmod(0o600)
+        for suffix in ("-wal", "-shm"):
+            sidecar = Path(str(self._path) + suffix)
+            if sidecar.is_file():
+                sidecar.chmod(0o600)
+        # Additive observability tables: never wipe or migrate session authority.
+        with self._connect() as conn:
+            conn.executescript("""
+                CREATE TABLE IF NOT EXISTS request_turns (
+                    id TEXT PRIMARY KEY, session_id TEXT NOT NULL, snapshot TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS request_events (
+                    turn_id TEXT NOT NULL, cursor INTEGER NOT NULL, event TEXT NOT NULL,
+                    PRIMARY KEY (turn_id, cursor)
+                );
+                CREATE INDEX IF NOT EXISTS request_turns_session ON request_turns(session_id);
+            """)
         if outcome.action not in ("fresh", "opened"):
             preserved = outcome.backup_path or outcome.quarantine_path
             print(
@@ -302,6 +321,55 @@ class SessionStore:
                 "SELECT * FROM sessions ORDER BY created_at",
             ).fetchall()
             return [_row_to_session(row) for row in rows]
+
+    async def record_request_event(self, snapshot: dict, event: dict) -> None:
+        """Persist daemon-authored request facts, atomically with their snapshot.
+
+        This is observability storage, never a source of capabilities or policy.
+        All events are retained on disk; the live manager's memory ring is bounded.
+        """
+        await self.initialize()
+        await run_in_thread(self._record_request_event_sync, snapshot, event)
+
+    def _record_request_event_sync(self, snapshot: dict, event: dict) -> None:
+        with self._connect() as conn, conn:
+            conn.execute("BEGIN")
+            conn.execute(
+                "INSERT OR REPLACE INTO request_turns VALUES (?, ?, ?)",
+                (snapshot["id"], snapshot["session_id"], json.dumps(snapshot)),
+            )
+            conn.execute(
+                "INSERT OR REPLACE INTO request_events VALUES (?, ?, ?)",
+                (event["turn_id"], event["cursor"], json.dumps(event)),
+            )
+
+    async def request_turns(
+        self, session_id: str | None = None, *, turn_id: str | None = None
+    ) -> list[dict]:
+        await self.initialize()
+        return await run_in_thread(self._request_turns_sync, session_id, turn_id)
+
+    def _request_turns_sync(self, session_id: str | None, turn_id: str | None) -> list[dict]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT snapshot FROM request_turns WHERE (? IS NULL OR session_id = ?) "
+                "AND (? IS NULL OR id = ?)",
+                (session_id, session_id, turn_id, turn_id),
+            ).fetchall()
+            return [json.loads(row[0]) for row in rows]
+
+    async def request_events(self, turn_id: str, cursor: int, limit: int) -> list[dict]:
+        await self.initialize()
+        return await run_in_thread(self._request_events_sync, turn_id, cursor, limit)
+
+    def _request_events_sync(self, turn_id: str, cursor: int, limit: int) -> list[dict]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT event FROM request_events WHERE turn_id = ? AND cursor > ? "
+                "ORDER BY cursor LIMIT ?",
+                (turn_id, cursor, limit),
+            ).fetchall()
+            return [json.loads(row[0]) for row in rows]
 
 
 def _row_to_session(row: sqlite3.Row) -> Session:
