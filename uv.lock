@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14"
 resolution-markers = [
     "platform_machine == 'arm64' and sys_platform == 'darwin'",
@@ -146,6 +146,7 @@ dependencies = [
     { name = "litellm" },
     { name = "mcp" },
     { name = "mlx-lm", marker = "sys_platform != 'linux'" },
+    { name = "pillow" },
     { name = "prompt-toolkit" },
     { name = "pypdf" },
     { name = "pyyaml" },
@@ -193,6 +194,7 @@ requires-dist = [
     { name = "mcp", specifier = ">=2.2.0" },
     { name = "mflux", marker = "platform_machine == 'arm64' and sys_platform == 'darwin' and extra == 'images'", specifier = ">=0.18.0" },
     { name = "mlx-lm", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'", specifier = ">=0.31.3" },
+    { name = "pillow", specifier = ">=12.3" },
     { name = "prompt-toolkit", specifier = ">=3.0" },
     { name = "pypdf", specifier = ">=6.13.3" },
     { name = "pyyaml", specifier = ">=6.0.3" },

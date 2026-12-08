@@ -627,6 +627,14 @@
       "min_percent": 86.67,
       "statements": 15
     },
+    "media.generated-image-verification": {
+      "covered": 45,
+      "files": [
+        "src/capabledeputy/image_verification.py"
+      ],
+      "min_percent": 100.0,
+      "statements": 45
+    },
     "tools.native.calendar": {
       "covered": 67,
       "files": [

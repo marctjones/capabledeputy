@@ -88,7 +88,10 @@ def build_server(server_name: str, tools: list[ToolDescriptor]) -> Server:
             raise ValueError(f"unknown tool: {params.name}")
         args = params.arguments or {}
         result = await tool_by_name[params.name].handler(args)
-        return mcp_types.CallToolResult(content=_to_content_list(result))
+        return mcp_types.CallToolResult(
+            content=_to_content_list(result),
+            structured_content=result if isinstance(result, dict) else None,
+        )
 
     server: Server = Server(
         server_name,

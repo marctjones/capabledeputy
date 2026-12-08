@@ -47,7 +47,7 @@ _OG_IMAGE_RE_ALT = re.compile(
 def default_image_cache_dir() -> Path:
     return Path(
         os.environ.get("CAPDEP_IMAGE_OUTPUT_DIR") or (Path.home() / ".capdep" / "work" / "images"),
-    )
+    ).expanduser()
 
 
 def _normalize_content_type(raw: str) -> str:

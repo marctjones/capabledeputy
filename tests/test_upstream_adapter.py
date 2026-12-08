@@ -25,6 +25,30 @@ from capabledeputy.upstream.config import UpstreamServerConfig, UpstreamToolOver
 from tests.mcp_conformance import create_connected_server_and_client_session
 
 
+async def test_bundled_dictionary_results_survive_mcp_transport() -> None:
+    from capabledeputy.mcp_servers._common import ToolDescriptor, build_server
+
+    async def handler(args):
+        return {"ok": True, "image_path": "/tmp/generated.png", "verification": {"ok": True}}
+
+    server = build_server(
+        "image-contract",
+        [
+            ToolDescriptor(
+                name="image.generate",
+                description="contract test",
+                input_schema={"type": "object"},
+                handler=handler,
+            )
+        ],
+    )
+    async with create_connected_server_and_client_session(server) as session:
+        result = await session.call_tool("image.generate", {})
+        assert result.structured_content is not None
+        assert result.structured_content["image_path"] == "/tmp/generated.png"
+        assert result.structured_content["verification"]["ok"] is True
+
+
 def _build_fake_server() -> Server:
     async def _on_list_tools(
         ctx: ServerRequestContext,

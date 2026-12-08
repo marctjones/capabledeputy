@@ -100,6 +100,19 @@ def test_image_readiness_requires_a_cached_mflux_repository(monkeypatch, tmp_pat
         / "revision"
     )
     snapshot.mkdir(parents=True)
+    partial = image_readiness(profile_name="default")
+    assert next(c for c in partial["checks"] if c["id"] == "model-cache")["status"] == "error"
+    for asset in (
+        "transformer/0.safetensors",
+        "transformer/1.safetensors",
+        "text_encoder/0.safetensors",
+        "text_encoder/1.safetensors",
+        "vae/0.safetensors",
+        "tokenizer/tokenizer.json",
+    ):
+        file = snapshot / asset
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(b"test-weight")
     cached = image_readiness(profile_name="default")
     cached_cache = next(check for check in cached["checks"] if check["id"] == "model-cache")
     assert cached_cache["status"] == "ok"
@@ -252,6 +265,8 @@ def test_repair_hallucinated_markdown_uses_tool_output() -> None:
         tool_name="bundled-image-generate.image.generate",
         output={
             "image_path": woman,
+            "ok": True,
+            "verification": {"ok": True},
             "markdown": tool_md,
         },
     )
@@ -276,6 +291,8 @@ def test_generated_image_outcome_becomes_session_artifact(tmp_path: Path) -> Non
         tool_args={"prompt": "make a portrait"},
         output={
             "image_path": str(image_path),
+            "ok": True,
+            "verification": {"ok": True},
             "markdown": f"![portrait]({image_path})",
         },
     )
@@ -503,6 +520,13 @@ async def test_image_generate_handler_requires_prompt() -> None:
         await _handler(image_generate_server, "image.generate")({})
 
 
+@pytest.fixture(autouse=True)
+def isolated_image_preferences(monkeypatch):
+    from capabledeputy.daemon.settings_store import DaemonSettings
+
+    monkeypatch.setattr("capabledeputy.daemon.settings_store.load_settings", DaemonSettings)
+
+
 def test_generate_image_mocked_pipeline(tmp_path: Path) -> None:
     clear_pipeline_cache()
     config = ImageGenConfig(
@@ -534,6 +558,9 @@ def test_generate_image_mocked_pipeline(tmp_path: Path) -> None:
     )
 
     fake_image = MagicMock()
+    from PIL import Image
+
+    fake_image.save.side_effect = lambda path: Image.new("RGB", (512, 512), "red").save(path)
     fake_pipe = MagicMock()
     fake_pipe.return_value.images = [fake_image]
 
@@ -557,7 +584,9 @@ def test_generate_image_mocked_pipeline(tmp_path: Path) -> None:
     assert "![consenting adult portrait]" in out["markdown"]
     fake_image.save.assert_called_once()
 
-    payloads = image_attachment_payloads_from_outcome({"output": out})
+    payloads = image_attachment_payloads_from_outcome(
+        {"decision": "allow", "tool_name": "image.generate", "output": out}
+    )
     assert payloads and payloads[0]["path"] == out["image_path"]
     clear_pipeline_cache()
 
@@ -604,6 +633,77 @@ def test_generate_image_auto_refuses_without_mflux_mlx_on_apple_silicon(
     assert "requires MFLUX with MLX/Metal" in out["error"]
 
 
+@pytest.mark.parametrize("fault", ["corrupt", "dimensions", "missing", "existing", "filename"])
+def test_generation_rejects_invalid_artifacts(monkeypatch, tmp_path: Path, fault: str) -> None:
+    from dataclasses import replace
+
+    from PIL import Image
+
+    from capabledeputy.mcp_servers import _image_pipeline as pipeline
+
+    config = replace(
+        pipeline.load_image_gen_config(profile_name="default"),
+        output_dir=tmp_path,
+        default_width=64,
+        default_height=64,
+    )
+    monkeypatch.setattr(pipeline, "_resolve_runtime_backend", lambda cfg: "mflux")
+
+    def fake_generate(**kwargs):
+        path = kwargs["output_path"]
+        if fault == "corrupt":
+            path.write_bytes(b"not an image")
+        elif fault == "dimensions":
+            Image.new("RGB", (128, 64)).save(path)
+        elif fault == "missing":
+            path.unlink()
+        else:
+            raise AssertionError("backend must not run for unsafe destinations")
+        return {}
+
+    monkeypatch.setattr(pipeline, "_generate_mflux_image", fake_generate)
+    if fault == "existing":
+        (tmp_path / "test.png").write_bytes(b"original")
+    out = pipeline.generate_image(
+        prompt="a fox",
+        config=config,
+        filename="../escape.png" if fault == "filename" else "test.png",
+    )
+    assert out["ok"] is False
+    assert "image_path" not in out
+    if fault == "existing":
+        assert (tmp_path / "test.png").read_bytes() == b"original"
+
+
+def test_backend_preference_overrides_environment(monkeypatch) -> None:
+    from capabledeputy.daemon.settings_store import DaemonSettings
+
+    monkeypatch.setattr(
+        "capabledeputy.daemon.settings_store.load_settings",
+        lambda: DaemonSettings(image_backend="mflux"),
+    )
+    monkeypatch.setenv("CAPDEP_IMAGE_BACKEND", "diffusers")
+    assert load_image_gen_config().backend == "mflux"
+
+
+def test_backend_cli_uses_operator_settings_rpc(monkeypatch) -> None:
+    from capabledeputy.cli import image as cli
+
+    calls = []
+
+    def fake_call(method, params, *, socket_path):
+        calls.append((method, params))
+        return {"settings": {"image_backend": "mflux"}}
+
+    monkeypatch.setattr(cli, "_call_or_exit", fake_call)
+    cli.image_backend_command("mflux", socket_path=None, json_output=True)
+    cli.image_backend_command(None, socket_path=None, json_output=False)
+    assert calls == [
+        ("settings.update", {"settings": {"image_backend": "mflux"}}),
+        ("settings.get", {}),
+    ]
+
+
 def test_generate_image_mocked_mflux_backend(tmp_path: Path) -> None:
     clear_pipeline_cache()
     config = ImageGenConfig(
@@ -626,12 +726,23 @@ def test_generate_image_mocked_mflux_backend(tmp_path: Path) -> None:
     )
 
     fake_image = MagicMock()
+    from PIL import Image
+
+    fake_image.save.side_effect = lambda path, **kwargs: Image.new("RGB", (512, 512), "red").save(
+        path
+    )
     fake_model = MagicMock()
     fake_model.generate_image.return_value = fake_image
 
-    with patch(
-        "capabledeputy.mcp_servers._image_pipeline._load_mflux_model",
-        return_value=fake_model,
+    with (
+        patch(
+            "capabledeputy.mcp_servers._image_pipeline._load_mflux_model",
+            return_value=fake_model,
+        ),
+        patch(
+            "capabledeputy.mcp_servers._image_pipeline._mlx_metal_status",
+            return_value=(True, "test Metal"),
+        ),
     ):
         out = generate_image(
             prompt="operator selected local image prompt",
@@ -643,6 +754,8 @@ def test_generate_image_mocked_mflux_backend(tmp_path: Path) -> None:
     assert out["backend"] == "mflux"
     assert out["model"] == "z-image-turbo"
     assert out["quantize"] == 8
+    assert out["verification"]["ok"] is True
+    assert len(out["verification"]["sha256"]) == 64
     fake_model.generate_image.assert_called_once()
     fake_image.save.assert_called_once()
     clear_pipeline_cache()

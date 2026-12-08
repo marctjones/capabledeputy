@@ -173,6 +173,13 @@ def resolve_upstream_spawn_command(command: tuple[str, ...] | list[str]) -> tupl
     if not command:
         return ()
     head = command[0]
+    # Older materialized configs can pin the lightweight Python interpreter.
+    # Resolve only exact bundled generation modules, never arbitrary commands.
+    if len(command) == 3 and command[1] == "-m":
+        if command[2] == image_generate_mcp_module():
+            return tuple(image_generate_spawn_command())
+        if command[2] == images_mcp_module():
+            return tuple(images_spawn_command())
     if head == "capdep-image-generate":
         sub = command[1] if len(command) > 1 else "mcp-server-image-generate"
         return tuple(image_generate_spawn_command(sub))
@@ -555,18 +562,12 @@ BUNDLED_IMAGE_GENERATE_BLOCK_BODY = """\
     command: ["capdep-image-generate", "mcp-server-image-generate"]
     inherent_labels: []
     env:
-      CAPDEP_IMAGE_PROFILE: "default"
-      CAPDEP_IMAGE_BACKEND: "auto"
-      CAPDEP_IMAGE_MODEL: "z-image-turbo"
-      CAPDEP_IMAGE_MODEL_PATH: "filipstrand/Z-Image-Turbo-mflux-4bit"
-      CAPDEP_IMAGE_QUANTIZE: "8"
       CAPDEP_IMAGE_PROMPT_FILTER: "off"
       CAPDEP_IMAGE_SAFETY: "off"
       CAPDEP_IMAGE_STYLE: "photoreal"
       CAPDEP_IMAGE_DEVICE: "auto"
       CAPDEP_IMAGE_WIDTH: "768"
       CAPDEP_IMAGE_HEIGHT: "768"
-      CAPDEP_IMAGE_STEPS: "9"
       # On Apple Silicon, auto requires MFLUX with MLX/Metal and fails
       # closed instead of falling back to CPU/Torch/Diffusers.
       # Profiles: default, quality-flux2, quality-qwen,

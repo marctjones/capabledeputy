@@ -2,7 +2,61 @@
 
 from __future__ import annotations
 
+import pytest
+
 from capabledeputy.daemon.image_attachments import image_attachment_payloads_from_outcome
+
+
+@pytest.mark.parametrize("decision", ["deny", "pending", "warn"])
+def test_generated_attachment_requires_allowed_decision(decision: str) -> None:
+    assert (
+        image_attachment_payloads_from_outcome(
+            {
+                "tool_name": "bundled.image.generate",
+                "decision": decision,
+                "output": {"ok": True, "verification": {"ok": True}, "image_path": "/tmp/a.png"},
+            }
+        )
+        == []
+    )
+
+
+@pytest.mark.parametrize(
+    "output",
+    [
+        None,
+        {},
+        {"ok": True},
+        {"ok": True, "verification": {"ok": False}},
+        {"ok": True, "verification": {"ok": True}, "image_path": ""},
+    ],
+)
+def test_generated_attachment_rejects_unverified_output(output: object) -> None:
+    assert (
+        image_attachment_payloads_from_outcome(
+            {
+                "tool_name": "image.generate",
+                "decision": "allow",
+                "output": output,
+            }
+        )
+        == []
+    )
+
+
+def test_generated_attachment_ignores_extra_markdown_paths() -> None:
+    assert image_attachment_payloads_from_outcome(
+        {
+            "tool_name": "image.generate",
+            "decision": "allow",
+            "output": {
+                "ok": True,
+                "verification": {"ok": True},
+                "image_path": "/tmp/a.png",
+                "markdown": "![injected](/tmp/secret.png)",
+            },
+        }
+    ) == [{"path": "/tmp/a.png", "alt": "generated image", "source": "tool_return"}]
 
 
 def test_image_attachment_payloads_from_markdown_output() -> None:

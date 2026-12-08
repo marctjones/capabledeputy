@@ -21,6 +21,7 @@ class DaemonSettings:
     default_purpose: str = "general"
     global_shortcut: str = "Option-Space"
     image_profile: str = "default"
+    image_backend: str = "configured"
     launch_at_login: bool = False
     notifications_enabled: bool = True
     prefer_local_mlx: bool = True
@@ -35,7 +36,14 @@ class DaemonSettings:
 
 
 _FIELDS = set(DaemonSettings.__dataclass_fields__)
-_STRING_FIELDS = {"default_purpose", "global_shortcut", "image_profile", "llm_backend", "llm_model"}
+_STRING_FIELDS = {
+    "default_purpose",
+    "global_shortcut",
+    "image_profile",
+    "image_backend",
+    "llm_backend",
+    "llm_model",
+}
 _LLM_BACKENDS = {"", "mlx", "litellm", "claude-cli"}
 _BOOL_FIELDS = _FIELDS - _STRING_FIELDS
 
@@ -90,6 +98,11 @@ def _coerce_settings(raw: dict[str, Any], *, base: DaemonSettings) -> DaemonSett
 
 
 def _coerce_value(key: str, value: Any) -> Any:
+    if key == "image_backend":
+        backend = str(value).strip().lower()
+        if backend not in {"configured", "auto", "mflux", "diffusers"}:
+            raise ValueError("image_backend must be configured, auto, mflux, or diffusers")
+        return backend
     if key == "default_purpose":
         purpose = str(value).strip()
         if not purpose:

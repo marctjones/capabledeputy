@@ -28,6 +28,7 @@ RATCHET_TOLERANCE = 1.5
 
 
 STATIC_GROUPS: dict[str, tuple[str, ...]] = {
+    "media.generated-image-verification": ("src/capabledeputy/image_verification.py",),
     "daemon.all": ("src/capabledeputy/daemon/*.py",),
     "clients.cli": ("src/capabledeputy/cli/*.py",),
     "clients.tui": ("src/capabledeputy/tui/**/*.py",),

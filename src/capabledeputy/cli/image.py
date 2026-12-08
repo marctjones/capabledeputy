@@ -129,6 +129,26 @@ def image_readiness_command(
     _print_readiness(result)
 
 
+@image_app.command("backend")
+def image_backend_command(
+    backend: Annotated[
+        str | None, typer.Argument(help="configured, auto, mflux, or diffusers.")
+    ] = None,
+    socket_path: Annotated[str | None, typer.Option("--socket")] = None,
+    json_output: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Select the daemon-owned backend preference, without granting authority."""
+    result = _call_or_exit(
+        "settings.update" if backend else "settings.get",
+        {"settings": {"image_backend": backend}} if backend else {},
+        socket_path=socket_path,
+    )
+    if json_output:
+        console.print_json(data=result)
+    else:
+        console.print(f"image backend: {result['settings']['image_backend']}")
+
+
 @image_app.command("generate")
 def image_generate_command(
     prompt: Annotated[str, typer.Argument(help="Prompt to generate.")],

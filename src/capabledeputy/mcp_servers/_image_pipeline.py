@@ -9,7 +9,9 @@ import os
 import platform
 import re
 import shutil
+import tempfile
 import threading
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 from importlib import import_module
@@ -17,6 +19,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from capabledeputy.image_verification import verify_generated_image
 from capabledeputy.model_assets import conversion_readiness
 
 try:
@@ -94,21 +97,21 @@ _PROFILE_PRESETS: dict[str, dict[str, str]] = {
         "backend": "mflux",
         "model": "z-image-turbo",
         "model_path": "filipstrand/Z-Image-Turbo-mflux-4bit",
-        "quantize": "8",
+        "quantize": "4",
         "steps": "9",
     },
     "fast": {
         "backend": "mflux",
         "model": "z-image-turbo",
         "model_path": "filipstrand/Z-Image-Turbo-mflux-4bit",
-        "quantize": "8",
+        "quantize": "4",
         "steps": "9",
     },
     "balanced": {
         "backend": "mflux",
         "model": "z-image-turbo",
         "model_path": "filipstrand/Z-Image-Turbo-mflux-4bit",
-        "quantize": "8",
+        "quantize": "4",
         "steps": "12",
     },
     "quality": {
@@ -443,15 +446,20 @@ def _profile_requirements(preset: dict[str, str]) -> list[str]:
 
 
 def load_image_gen_config(*, profile_name: str | None = None) -> ImageGenConfig:
+    from capabledeputy.daemon.settings_store import load_settings
+
+    settings = load_settings()
     profile_name = (
-        (profile_name or os.environ.get("CAPDEP_IMAGE_PROFILE") or "default").strip().lower()
+        (profile_name or os.environ.get("CAPDEP_IMAGE_PROFILE") or settings.image_profile)
+        .strip()
+        .lower()
     )
     if profile_name not in _PROFILE_PRESETS:
         raise ValueError(f"unknown image profile {profile_name!r}")
     profile = _PROFILE_PRESETS[profile_name]
     output_dir = Path(
         os.environ.get("CAPDEP_IMAGE_OUTPUT_DIR") or (Path.home() / ".capdep" / "work" / "images"),
-    )
+    ).expanduser()
     default_style = _normalize_style(_profile_value(profile, "style", "CAPDEP_IMAGE_STYLE"))
 
     checkpoints = {key: dict(value) for key, value in _CHECKPOINT_PRESETS.items()}
@@ -472,7 +480,11 @@ def load_image_gen_config(*, profile_name: str | None = None) -> ImageGenConfig:
 
     return ImageGenConfig(
         output_dir=output_dir,
-        backend=_normalize_backend(_profile_value(profile, "backend", "CAPDEP_IMAGE_BACKEND")),
+        backend=_normalize_backend(
+            settings.image_backend
+            if settings.image_backend != "configured"
+            else _profile_value(profile, "backend", "CAPDEP_IMAGE_BACKEND")
+        ),
         default_style=default_style,
         model=_normalize_mflux_model(_profile_value(profile, "model", "CAPDEP_IMAGE_MODEL")),
         model_path=_profile_value(profile, "model_path", "CAPDEP_IMAGE_MODEL_PATH"),
@@ -681,12 +693,30 @@ def _model_cache_readiness_checks(config: ImageGenConfig, *, backend: str) -> li
     if not model_path:
         return []
     configured_path = Path(model_path).expanduser()
+
+    def complete_snapshot(path: Path) -> bool:
+        # A partially downloaded snapshot (for example only preview images)
+        # is not a runnable model. Z-Image's three weight groups are required.
+        if config.model == "z-image-turbo":
+            return all(
+                (path / asset).is_file() and (path / asset).stat().st_size > 0
+                for asset in (
+                    "transformer/0.safetensors",
+                    "transformer/1.safetensors",
+                    "text_encoder/0.safetensors",
+                    "text_encoder/1.safetensors",
+                    "vae/0.safetensors",
+                    "tokenizer/tokenizer.json",
+                )
+            )
+        return any(file.stat().st_size > 0 for file in path.rglob("*.safetensors"))
+
     if configured_path.is_dir():
         return [
             {
                 "id": "model-cache",
-                "status": "ok",
-                "detail": "local model directory present",
+                "status": "ok" if complete_snapshot(configured_path) else "error",
+                "detail": "local model directory checked for required weights",
             }
         ]
     if "/" not in model_path:
@@ -694,7 +724,9 @@ def _model_cache_readiness_checks(config: ImageGenConfig, *, backend: str) -> li
     hf_home = Path(os.environ.get("HF_HOME") or Path.home() / ".cache" / "huggingface")
     hub_cache = Path(os.environ.get("HF_HUB_CACHE") or hf_home / "hub")
     repo_cache = hub_cache / f"models--{model_path.replace('/', '--')}" / "snapshots"
-    cached = repo_cache.is_dir() and any(path.is_dir() for path in repo_cache.iterdir())
+    cached = repo_cache.is_dir() and any(
+        path.is_dir() and complete_snapshot(path) for path in repo_cache.iterdir()
+    )
     return [
         {
             "id": "model-cache",
@@ -702,7 +734,7 @@ def _model_cache_readiness_checks(config: ImageGenConfig, *, backend: str) -> li
             "detail": (
                 "local MFLUX model snapshot present"
                 if cached
-                else "local MFLUX model snapshot missing"
+                else "local MFLUX model snapshot missing or incomplete"
             ),
             "recovery": (
                 f"Cache {model_path} with `hf download {model_path}` before local generation."
@@ -1034,6 +1066,7 @@ def generate_image(
 ) -> dict[str, Any]:
     """Generate a PNG and return structured output for inline GUI display."""
     cfg = config or load_image_gen_config()
+    started = time.monotonic()
     normalized_style = _normalize_style(style or cfg.default_style)
     try:
         backend = _resolve_runtime_backend(cfg)
@@ -1059,21 +1092,39 @@ def generate_image(
     out_dir.mkdir(parents=True, exist_ok=True)
 
     out_name = (filename or f"{uuid4().hex}.png").strip()
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", out_name) or out_name.startswith("."):
+        return {"ok": False, "error": "image filename must be a plain non-hidden filename"}
     if not out_name.lower().endswith(".png"):
         out_name += ".png"
-    output_path = out_dir / Path(out_name).name
+    output_path = out_dir.expanduser().resolve() / out_name
 
     width_value = int(width or cfg.default_width)
     height_value = int(height or cfg.default_height)
     steps_value = int(steps or cfg.default_steps)
 
     try:
-        with _serialized_generation(out_dir):
+        if not (
+            64 <= width_value <= 4096 and 64 <= height_value <= 4096 and 1 <= steps_value <= 100
+        ):
+            raise ValueError("image dimensions must be 64-4096 and steps must be 1-100")
+        # Generate privately, then publish without overwriting any artifact.
+        # MFLUX renames an existing destination; a zero-byte reservation is
+        # therefore not a usable backend destination. link() commits atomically
+        # and fails if another writer has taken the final name in the meantime.
+        if output_path.exists() or output_path.is_symlink():
+            raise FileExistsError("generated image destination already exists")
+        with (
+            _serialized_generation(out_dir),
+            tempfile.TemporaryDirectory(
+                dir=out_dir.expanduser().resolve(), prefix=".capdep-image-"
+            ) as staging_dir,
+        ):
+            staging_path = Path(staging_dir) / out_name
             if backend == "mflux":
                 runtime = _generate_mflux_image(
                     prompt=prompt.strip(),
                     negative_prompt=negative_prompt,
-                    output_path=output_path,
+                    output_path=staging_path,
                     width=width_value,
                     height=height_value,
                     steps=steps_value,
@@ -1085,7 +1136,7 @@ def generate_image(
                     prompt=wrapped_prompt,
                     style=normalized_style,
                     negative_prompt=negative_prompt,
-                    output_path=output_path,
+                    output_path=staging_path,
                     width=width_value,
                     height=height_value,
                     steps=steps_value,
@@ -1094,6 +1145,13 @@ def generate_image(
                 )
             else:
                 return {"ok": False, "error": f"unknown image backend {backend!r}"}
+            verification = verify_generated_image(
+                staging_path,
+                output_dir=out_dir,
+                width=width_value,
+                height=height_value,
+            )
+            os.link(staging_path, output_path, follow_symlinks=False)
     except Exception as exc:
         return {
             "ok": False,
@@ -1105,9 +1163,18 @@ def generate_image(
 
     path_str = str(output_path.resolve())
     alt_text = (alt or prompt.strip()[:120] or "generated image").strip()
+    alt_text = (
+        alt_text.replace("\\", "\\\\")
+        .replace("[", "\\[")
+        .replace("]", "\\]")
+        .replace("\n", " ")
+        .replace("\r", " ")
+    )
     markdown = f"![{alt_text}]({path_str})"
     return {
         "ok": True,
+        "verification": verification,
+        "elapsed_seconds": round(time.monotonic() - started, 3),
         "style": normalized_style,
         "prompt": prompt,
         "wrapped_prompt": wrapped_prompt,

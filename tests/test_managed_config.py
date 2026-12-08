@@ -436,6 +436,14 @@ def test_resolve_upstream_spawn_command_splits_image_servers() -> None:
         ("capdep-image-fetch", "mcp-server-image-fetch"),
     )
     assert gen[-1] == "capabledeputy.mcp_servers.image_generate"
+    assert (
+        resolve_upstream_spawn_command(
+            ("/old/daemon/python", "-m", "capabledeputy.mcp_servers.image_generate")
+        )
+        == gen
+    )
+    arbitrary = ("/custom/python", "-m", "custom.server")
+    assert resolve_upstream_spawn_command(arbitrary) == arbitrary
     if _capdep_executable():
         assert fetch == (_capdep_executable(), "mcp-server-image-fetch")
     else:
