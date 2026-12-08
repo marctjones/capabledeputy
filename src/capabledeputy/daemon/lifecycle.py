@@ -32,7 +32,7 @@ from capabledeputy.daemon.scripting_handlers import make_scripting_handlers
 from capabledeputy.daemon.security_context_handlers import make_security_context_handlers
 from capabledeputy.daemon.server import Daemon
 from capabledeputy.daemon.session_handlers import make_session_handlers
-from capabledeputy.daemon.settings_store import load_settings
+from capabledeputy.daemon.settings_store import apply_llm_settings, load_settings
 from capabledeputy.daemon.setup_control_handlers import make_setup_control_handlers
 from capabledeputy.daemon.skill_handlers import make_skill_handlers
 from capabledeputy.daemon.source_context_handlers import make_source_context_handlers
@@ -708,6 +708,7 @@ async def run_daemon(
         enable_policy_preview = policy_preview
 
     settings = load_settings()
+    apply_llm_settings(settings)
     configs_dir = _resolve_v09_configs_dir()
     require_mlx_on_apple_silicon(prefer_local_mlx=settings.prefer_local_mlx)
     model_pool = ModelPool.from_config(configs_dir=configs_dir)

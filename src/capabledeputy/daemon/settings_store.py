@@ -7,6 +7,8 @@ owns persistence so every client surface reads and writes the same state.
 from __future__ import annotations
 
 import json
+import os
+from collections.abc import MutableMapping
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -22,6 +24,9 @@ class DaemonSettings:
     launch_at_login: bool = False
     notifications_enabled: bool = True
     prefer_local_mlx: bool = True
+    llm_backend: str = ""
+    llm_model: str = ""
+    allow_remote_llm: bool = False
     show_thinking_output: bool = False
     enable_screen_control: bool = False
     require_touch_id_for_high_risk: bool = False
@@ -32,7 +37,8 @@ class DaemonSettings:
 
 
 _FIELDS = set(DaemonSettings.__dataclass_fields__)
-_STRING_FIELDS = {"default_purpose", "global_shortcut", "image_profile"}
+_STRING_FIELDS = {"default_purpose", "global_shortcut", "image_profile", "llm_backend", "llm_model"}
+_LLM_BACKENDS = {"", "mlx", "litellm", "claude-cli"}
 _BOOL_FIELDS = _FIELDS - _STRING_FIELDS
 
 
@@ -101,8 +107,37 @@ def _coerce_value(key: str, value: Any) -> Any:
         if not profile:
             raise ValueError("image_profile must be non-empty")
         return profile
+    if key == "llm_backend":
+        backend = str(value).strip().lower()
+        if backend not in _LLM_BACKENDS:
+            raise ValueError("llm_backend must be empty, mlx, litellm, or claude-cli")
+        return backend
+    if key == "llm_model":
+        return str(value).strip()
     if key in _BOOL_FIELDS:
         if not isinstance(value, bool):
             raise ValueError(f"{key} must be boolean")
         return value
     raise ValueError(f"unknown setting: {key}")
+
+
+def apply_llm_settings(
+    settings: DaemonSettings,
+    environ: MutableMapping[str, str] | None = None,
+) -> None:
+    """Project the LLM settings onto the env vars the LLM factory reads.
+
+    An explicitly exported environment variable always wins, so shell
+    overrides and tests behave as before. Empty settings change nothing.
+    No credential is stored here: the API key stays in its own 0600 file
+    (see ``capabledeputy.secrets``).
+    """
+    env = os.environ if environ is None else environ
+    wanted = (
+        ("CAPDEP_LLM_BACKEND", settings.llm_backend),
+        ("CAPDEP_LLM_MODEL", settings.llm_model),
+        ("CAPDEP_ALLOW_REMOTE_LLM", "1" if settings.allow_remote_llm else ""),
+    )
+    for name, value in wanted:
+        if value and not env.get(name):
+            env[name] = value

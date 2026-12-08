@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ from capabledeputy.app import App
 from capabledeputy.daemon.settings_handlers import make_settings_handlers
 from capabledeputy.daemon.settings_store import (
     DaemonSettings,
+    apply_llm_settings,
     load_settings,
     update_settings,
 )
@@ -77,3 +79,42 @@ async def test_config_handlers_report_validation_and_log_locations(tmp_path: Pat
     assert validation["ok"] is True
     assert validation["config_path"] == str(config)
     assert logs["logs"][0]["path"] == str(tmp_path / "audit.jsonl")
+
+
+def test_llm_settings_validate_and_normalize(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    settings, changed = update_settings(
+        {"llm_backend": " LiteLLM ", "llm_model": " claude-haiku-4-5 ", "allow_remote_llm": True},
+        path=path,
+    )
+    assert (settings.llm_backend, settings.llm_model) == ("litellm", "claude-haiku-4-5")
+    assert set(changed) == {"llm_backend", "llm_model", "allow_remote_llm"}
+    with pytest.raises(ValueError, match="llm_backend must be"):
+        update_settings({"llm_backend": "openai"}, path=path)
+    with pytest.raises(ValueError, match="must be boolean"):
+        update_settings({"allow_remote_llm": "yes"}, path=path)
+
+
+def test_apply_llm_settings_sets_env_but_env_wins() -> None:
+    settings = DaemonSettings(
+        llm_backend="litellm", llm_model="claude-haiku-4-5", allow_remote_llm=True
+    )
+    env: dict[str, str] = {"CAPDEP_LLM_MODEL": "exported-model"}
+    apply_llm_settings(settings, env)
+    assert env == {
+        "CAPDEP_LLM_BACKEND": "litellm",
+        "CAPDEP_LLM_MODEL": "exported-model",
+        "CAPDEP_ALLOW_REMOTE_LLM": "1",
+    }
+    empty: dict[str, str] = {}
+    apply_llm_settings(DaemonSettings(), empty)
+    assert empty == {}
+
+
+def test_apply_llm_settings_defaults_to_process_environ(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("CAPDEP_LLM_BACKEND", raising=False)
+    apply_llm_settings(DaemonSettings(llm_backend="mlx"))
+    assert os.environ["CAPDEP_LLM_BACKEND"] == "mlx"
+    monkeypatch.delenv("CAPDEP_LLM_BACKEND")
