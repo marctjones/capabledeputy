@@ -239,3 +239,28 @@ async def test_inherited_unbounded_read_authority_is_revoked_before_timed_grant(
     assert revoke == {"session_id": "session", "audit_id": "inherited", "eager_teardown": True}
     grant = next(p for m, p in client.calls if m == "operator.grant_capability")
     assert grant["capability"]["expires_at"] is not None
+
+
+async def test_actual_daemon_prepares_source_bound_self_reply_without_sending(
+    tmp_path, monkeypatch
+):
+    from tests.test_email_mvp_acceptance import email_daemon, summarize
+
+    async with email_daemon(tmp_path, monkeypatch) as (client, _app, _, transport):
+        session_id, result = await summarize(client)
+        report = {}
+        locator_path = tmp_path / "review.json"
+        await recorder.prepare_self_reply(client, session_id, result, report, locator_path)
+        assert report["review_prepared"] and report["recipient_is_configured_self"]
+        assert report["human_quality_review"] is None
+        assert len(report["private_source_checks"]) == 2
+        locator = json.loads(locator_path.read_text())
+        draft = (await client.call("email.draft_list", {"session_id": session_id}))["drafts"][0]
+        assert draft["to"] == draft["from_addr"]
+        assert draft["body"] == recorder.SELF_TEST_BODY
+        assert draft["source_id"] and draft["in_reply_to"]
+        approval = await client.call("approval.show", {"id": locator["approval_id"]})
+        assert approval["status"] == "pending"
+        assert transport.attempts == []
+        assert locator_path.stat().st_mode & 0o777 == 0o600
+        assert recorder.SELF_TEST_BODY not in json.dumps(report)

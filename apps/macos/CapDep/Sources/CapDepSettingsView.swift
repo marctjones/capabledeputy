@@ -156,6 +156,12 @@ private struct AssistantSettingsView: View {
                 isOn: settingBinding(\.showThinkingOutput),
             )
             Section("Local image generation") {
+                Picker("Image backend", selection: imageBackendBinding()) {
+                    Text("Profile / operator configuration").tag("configured")
+                    Text("Automatic (local, fail closed)").tag("auto")
+                    Text("MFLUX / MLX (Apple GPU)").tag("mflux")
+                    Text("Diffusers (explicit fallback)").tag("diffusers")
+                }
                 Picker("Image profile", selection: imageProfileBinding()) {
                     if model.imageProfiles.isEmpty {
                         Text(model.daemonSettings.imageProfile).tag(model.daemonSettings.imageProfile)
@@ -167,6 +173,9 @@ private struct AssistantSettingsView: View {
                 LabeledContent("Backend", value: model.imageReadiness.backend)
                 LabeledContent("Model", value: model.imageReadiness.model)
                 LabeledContent("Status", value: model.imageReadiness.ok ? "Ready" : "Needs attention")
+                Text("Backend selection is an operator preference, not an authorization grant. Generated PNGs are decoded and checked for path, size, dimensions, and integrity before display. Draw Things is not integrated.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 ForEach(model.imageReadiness.checks.filter { $0.status != "ok" }) { check in
                     VStack(alignment: .leading, spacing: 3) {
                         Text("\(check.id): \(check.detail)")
@@ -222,6 +231,16 @@ private struct AssistantSettingsView: View {
             Task {
                 await model.selectImageProfile(value)
             }
+        }
+    }
+
+    private func imageBackendBinding() -> Binding<String> {
+        Binding {
+            model.daemonSettings.imageBackend
+        } set: { value in
+            var updated = model.daemonSettings
+            updated.imageBackend = value
+            Task { await model.updateSettings(updated) }
         }
     }
 }

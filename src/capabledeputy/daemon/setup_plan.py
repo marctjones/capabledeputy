@@ -394,3 +394,246 @@ def build_setup_check(app: App) -> dict[str, Any]:
         "blocking_steps": blocking_steps,
         "summary": plan["summary"],
     }
+
+
+def _email_auth_helper_status(required: bool) -> str:
+    """Inspect enrollment only; never invoke authentication as a readiness probe."""
+    import hashlib
+    import json
+    import stat
+    import sys
+    from pathlib import Path
+
+    from capabledeputy.cli._managed_config import user_config_dir
+
+    if not required:
+        return "not_required"
+    if sys.platform != "darwin":
+        return "unsupported"
+    try:
+        path = user_config_dir() / "approval-auth.json"
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            return "unavailable"
+        raw = json.loads(path.read_text())
+        helper = Path(raw["helper_path"])
+        info = helper.lstat()
+        if (
+            not helper.is_absolute()
+            or not stat.S_ISREG(info.st_mode)
+            or info.st_uid != os.getuid()
+            or info.st_mode & 0o022
+            or not os.access(helper, os.X_OK)
+        ):
+            return "unavailable"
+        if hashlib.sha256(helper.read_bytes()).hexdigest() != raw["sha256"]:
+            return "changed"
+        return "enrolled_unverified"
+    except (OSError, ValueError, KeyError, TypeError):
+        return "missing_helper"
+
+
+def _email_read_scope(session: Any, tools: list[Any], now: Any) -> str:
+    from capabledeputy.policy.capabilities import CapabilityKind
+
+    if session is None:
+        return "unknown"
+    read_tools = [
+        tool for tool in tools if str(tool.capability_kind) == "IMAP_READ" and ".imap." in tool.name
+    ]
+    candidates = [
+        cap for cap in session.capability_set if cap.covers_kind(CapabilityKind.IMAP_READ)
+    ]
+    revoked = False
+    expired = False
+    for cap in candidates:
+        if cap.audit_id in session.revoked_audit_ids or cap.revoked_by & session.used_kinds:
+            revoked = True
+        elif cap.is_expired(now):
+            expired = True
+        elif cap.is_rate_exceeded(now, session.cap_uses.get(str(cap.audit_id), ())):
+            continue
+        elif any(
+            cap.matches(CapabilityKind.IMAP_READ, tool.extract_target({})) for tool in read_tools
+        ):
+            return "scope_available"
+    if revoked or (not candidates and session.revoked_audit_ids):
+        # Removed grants no longer retain their kind, so absence alone cannot
+        # establish that a historical revoked grant was a mail grant.
+        return "revoked" if revoked else "missing_scope"
+    return "expired" if expired else "missing_scope"
+
+
+def build_email_readiness(app: App, *, session_id: str = "", now: Any = None) -> dict[str, Any]:
+    """Read-only prerequisite projection; never grants or probes provider effects.
+
+    Retained source timestamps prove a prior labeled read, not current access.
+    Credential expiry and SMTP reachability remain unknown without observations.
+    """
+    from datetime import UTC, datetime, timedelta
+    from uuid import UUID
+
+    from capabledeputy.daemon.gui_handlers import _upstream_status
+    from capabledeputy.tools.native.email_delivery import smtp_config_fingerprint
+
+    now = now or datetime.now(UTC)
+    session = app.graph.get(UUID(session_id)) if session_id else None
+    tools = app.registry.list()
+    mail = next((server for server in _upstream_status(app) if server["name"] == "mail"), None)
+    credentials = imap_credentials_present()
+    provider = str(mail["state"]) if mail else "disconnected"
+    provider_state = {
+        "registered": "configured",
+        "failed": "unreachable",
+        "expired": "expired",
+        "revoked": "revoked",
+        "unsupported": "unsupported",
+    }.get(provider, "disconnected")
+    smtp_config = app._email_smtp_config
+    account = "configured" if smtp_config else "unconfigured"
+    scope = _email_read_scope(session, tools, now)
+    observation = "unverified"
+    observed_at = None
+    if session is not None:
+        rows = app.email_sources.all(session.id)
+        provider_names = {
+            tool.name
+            for tool in tools
+            if str(tool.capability_kind) == "IMAP_READ" and ".imap." in tool.name
+        }
+        matching = [
+            row
+            for row in rows
+            if row.get("account_fingerprint") == smtp_config_fingerprint(smtp_config)
+            and row.get("provider_tool") in provider_names
+        ]
+        dates = []
+        stale = False
+        for row in matching:
+            try:
+                date = datetime.fromisoformat(str(row["created_at"]))
+                if date.tzinfo is None or date > now:
+                    continue
+            except (KeyError, ValueError):
+                continue
+            if row.get("stale") or now - date > timedelta(minutes=15):
+                stale = True
+            else:
+                dates.append(date)
+        if dates:
+            observation = "verified"
+            observed_at = max(dates).isoformat()
+        elif stale:
+            observation = "stale"
+    drafting = all(
+        any(tool.name == name for tool in tools)
+        for name in ("email.reply_create", "email.draft_update", "email.draft_send")
+    )
+    auth_required = load_settings().require_touch_id_for_high_risk
+    helper = _email_auth_helper_status(auth_required)
+
+    def check_row(identifier: str, title: str, status: str, detail: str, action: str, label: str):
+        return {
+            "id": identifier,
+            "title": title,
+            "status": status,
+            "detail": detail,
+            "observed_at": observed_at if identifier == "read-access" else None,
+            "actions": [{"id": action, "label": label, "kind": "client_navigation"}],
+        }
+
+    checks = [
+        check_row(
+            "account",
+            "Sending account",
+            account,
+            "One SMTP account is configured. Connectivity and send authority are unverified."
+            if smtp_config
+            else "Configure the sending account before preparing a reply.",
+            "email.setup",
+            "Set up email",
+        ),
+        check_row(
+            "credentials",
+            "Read credentials",
+            "configured" if credentials else "missing_credentials",
+            "Saved credentials exist; validity and expiry are unknown."
+            if credentials
+            else "Save IMAP credentials with capdep imap-setup.",
+            "email.setup",
+            "Set up email",
+        ),
+        check_row(
+            "provider",
+            "Mail provider",
+            provider_state,
+            "Mail tools are loaded; this does not prove authenticated access."
+            if provider_state == "configured"
+            else {
+                "expired": "Mail credentials were reported expired; renew them with IMAP setup.",
+                "revoked": "Mail access was reported revoked; reconnect the configured account.",
+                "unsupported": "This mail provider is unsupported; configure the IMAP lane.",
+            }.get(provider_state, "Check the mail connection and operator configuration."),
+            "email.connection",
+            "Check email connection",
+        ),
+        check_row(
+            "read-scope",
+            "Read authority",
+            scope,
+            "A matching scope is available; every read still passes daemon policy."
+            if scope == "scope_available"
+            else "Select a conversation and review its scoped IMAP_READ grant.",
+            "email.read_scope",
+            "Review read access",
+        ),
+        check_row(
+            "read-access",
+            "Observed read access",
+            observation,
+            "A retained labeled read was observed; current provider access is not guaranteed."
+            if observation == "verified"
+            else "Run an authorized read to refresh access evidence.",
+            "email.read",
+            "Read recent email",
+        ),
+        check_row(
+            "drafting",
+            "Versioned reply review",
+            "available" if drafting else "unsupported",
+            "Reply editing creates a new version and requires exact review before sending."
+            if drafting
+            else "This daemon lacks the versioned reply tools; update the app and daemon.",
+            "email.update",
+            "Check app and daemon versions",
+        ),
+        check_row(
+            "native-auth",
+            "Native approval authentication",
+            helper,
+            "Helper enrollment is present. Actual OS authentication is checked during approval."
+            if helper == "enrolled_unverified"
+            else "Native authentication is not required by the configured policy."
+            if helper == "not_required"
+            else "Install and enroll the verified native approval helper; "
+            "authentication remains required.",
+            "email.native_auth",
+            "Set up approval authentication",
+        ),
+    ]
+    ready_read = (
+        credentials
+        and provider_state == "configured"
+        and scope == "scope_available"
+        and observation == "verified"
+    )
+    return {
+        "session_id": session_id or None,
+        "ready_to_read": ready_read,
+        "ready_to_draft": bool(ready_read and smtp_config and drafting),
+        "effect_state": "review_required",
+        "smtp_readiness": "unknown",
+        "credential_validity": "unknown",
+        "recipient_delivery": "unknown",
+        "checks": checks,
+    }

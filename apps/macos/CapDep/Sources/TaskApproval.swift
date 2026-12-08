@@ -72,13 +72,154 @@ extension Approval {
 /// Window closure keeps unsaved edits in the app model; daemon consent stays withdrawn.
 struct ReplyEditorState {
     let approvalID: Int
-    let draft: SessionEmailDraft
+    var draft: SessionEmailDraft
     var to: String
     var subject: String
     var body: String
+    var isSaving = false
+
+    var isDirty: Bool {
+        to != draft.to || subject != draft.subject || body != draft.body
+    }
+
+    var statusLabel: String {
+        isDirty ? "Unsaved changes" : "Saved as draft version \(draft.version)"
+    }
+}
+
+enum ReplyDraftSaveResult: Equatable {
+    case alreadySaved(version: Int)
+    case saved(version: Int)
+    case newerEdits(version: Int)
+}
+
+/// Owns the version acknowledgement transition while the caller supplies the
+/// daemon write and live buffer access. The live buffer may change while the
+/// version-bound update is suspended; only its acknowledged base is replaced.
+@MainActor
+enum ReplyDraftSaveFlow {
+    static func save(
+        readState: () -> ReplyEditorState?,
+        writeState: (ReplyEditorState?) -> Void,
+        update: (ReplyEditorState) async throws -> SessionEmailDraft,
+    ) async throws -> ReplyDraftSaveResult {
+        guard let snapshot = readState() else {
+            throw DaemonClientError.daemonError("The reply editor is no longer available.")
+        }
+        guard snapshot.isDirty else { return .alreadySaved(version: snapshot.draft.version) }
+
+        var saving = snapshot
+        saving.isSaving = true
+        writeState(saving)
+        do {
+            let acknowledged = try await update(snapshot)
+            guard var current = readState(), current.approvalID == snapshot.approvalID else {
+                return .saved(version: acknowledged.version)
+            }
+            current.draft = acknowledged
+            current.isSaving = false
+            writeState(current)
+            return current.isDirty
+                ? .newerEdits(version: acknowledged.version)
+                : .saved(version: acknowledged.version)
+        } catch {
+            if var current = readState(), current.approvalID == snapshot.approvalID {
+                current.isSaving = false
+                writeState(current)
+            }
+            throw error
+        }
+    }
+}
+
+enum ReplyQuitChoice {
+    case save
+    case discard
+    case cancel
+}
+
+enum ReplyQuitResolution: Equatable {
+    case terminate
+    case cancel
+    case promptAgain
+    case saveFailed(String)
+}
+
+@MainActor
+enum ReplyQuitFlow {
+    static func resolve(
+        choice: ReplyQuitChoice,
+        save: () async throws -> ReplyDraftSaveResult,
+        discard: () -> Void,
+    ) async -> ReplyQuitResolution {
+        switch choice {
+        case .cancel:
+            return .cancel
+        case .discard:
+            discard()
+            return .terminate
+        case .save:
+            do {
+                switch try await save() {
+                case .alreadySaved, .saved:
+                    return .terminate
+                case .newerEdits:
+                    return .promptAgain
+                }
+            } catch {
+                return .saveFailed(error.localizedDescription)
+            }
+        }
+    }
 }
 
 extension CapDepAppModel {
+    func saveReplyDraft(approvalID: Int) async throws -> ReplyDraftSaveResult {
+        guard let state = replyEditorState, state.approvalID == approvalID,
+              let approval = allApprovals.first(where: { $0.id == approvalID }) else {
+            throw DaemonClientError.daemonError("The reply editor is no longer available.")
+        }
+        guard connected else {
+            throw DaemonClientError.daemonError("Reconnect before saving this reply draft.")
+        }
+        return try await ReplyDraftSaveFlow.save(
+            readState: { self.replyEditorState },
+            writeState: { self.replyEditorState = $0 },
+            update: { snapshot in
+                try await self.updateEmailDraft(
+                    sessionID: approval.fromSession,
+                    draft: snapshot.draft,
+                    to: snapshot.to,
+                    subject: snapshot.subject,
+                    body: snapshot.body,
+                )
+            },
+        )
+    }
+
+    func saveReplyDraftBeforeQuit() async throws -> ReplyDraftSaveResult {
+        guard let state = replyEditorState,
+              let approval = allApprovals.first(where: { $0.id == state.approvalID }) else {
+            throw DaemonClientError.daemonError("The reply editor is no longer available.")
+        }
+        guard connected else {
+            throw DaemonClientError.daemonError("Reconnect before saving this reply draft.")
+        }
+        return try await ReplyDraftSaveFlow.save(
+            readState: { self.replyEditorState },
+            writeState: { self.replyEditorState = $0 },
+            update: { snapshot in
+                try await self.updateEmailDraft(
+                    sessionID: approval.fromSession,
+                    draft: snapshot.draft,
+                    to: snapshot.to,
+                    subject: snapshot.subject,
+                    body: snapshot.body,
+                )
+            },
+        )
+    }
+
     func changedReplyFields(_ item: TaskApproval) -> String {
         guard let current = item.email, !current.draftID.isEmpty,
               let previous = taskApprovals[item.approval.fromSession]?.filter({

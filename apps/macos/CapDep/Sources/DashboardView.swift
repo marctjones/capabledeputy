@@ -1032,6 +1032,23 @@ struct SecurityContextSummaryView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            Text(context.authorizationNotice)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            DisclosureGroup("Registered tools: \(context.availableTools.count) (not an authorization guarantee)") {
+                InspectorEvidenceList(
+                    title: "Registered tool catalog",
+                    emptyMessage: "No registered tool catalog was returned.",
+                    items: context.availableTools.map {
+                        (name: $0.name, detail: "Requires \($0.capabilityKind) · \($0.description)")
+                    },
+                )
+            }
+            InspectorEvidenceList(
+                title: "Saved Reference Handles",
+                emptyMessage: "No saved reference handles for this session.",
+                items: context.referenceHandleKeys.map { (name: $0, detail: "Handle metadata only; content is not dereferenced by inspection.") },
+            )
             InspectorSection(title: "Security Context", rows: [
                 ("Enforcement", context.enforcementMode),
                 ("Session Origin", context.originKind.isEmpty ? "(not recorded)" : context.originKind),

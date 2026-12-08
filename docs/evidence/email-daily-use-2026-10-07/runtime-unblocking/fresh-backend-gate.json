@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-10-07T08:59:44.752098+00:00",
+  "implementation_commits": [
+    "beccad3",
+    "b3129e4"
+  ],
+  "source_content_hash": "a4d4f0657a4add2bb8113ce1412ec060e5f2951d5181ed6a01d18aae175c3401",
+  "test_count_passed": 142,
+  "test_count_failed": 0,
+  "exit_code": 0,
+  "elapsed_seconds": 9.11,
+  "scope": "focused_backend",
+  "ruff_passed": true,
+  "format_passed": true,
+  "pyright_errors": 0,
+  "pyright_warnings": 0,
+  "whitespace_passed": true,
+  "actual_model_inference_in_this_gate": false,
+  "native_acceptance_in_this_gate": false,
+  "personal_account_used_in_this_gate": false,
+  "whole_repository_claim": false
+}

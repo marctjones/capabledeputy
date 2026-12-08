@@ -10,7 +10,6 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 from uuid import UUID
 
 import anyio
@@ -238,10 +237,10 @@ async def test_live_daemon_recovers_scoped_capability_after_restart(tmp_path: Pa
     """
     paths = daemon_test_paths(tmp_path)
     destination = tmp_path / "recovered-draft.txt"
-    created: dict[str, Any] = {}
-    created_file: dict[str, Any] = {}
-    context: dict[str, Any] = {}
     daemon1, app1 = await build_test_daemon(paths)
+    created = None
+    created_file = None
+    context = None
 
     async with anyio.create_task_group() as task_group:
         task_group.start_soon(daemon1.serve)
@@ -259,6 +258,7 @@ async def test_live_daemon_recovers_scoped_capability_after_restart(tmp_path: Pa
         )
         await first_client.call("shutdown")
 
+    assert created is not None
     daemon2, app2 = await build_test_daemon(paths)
     async with anyio.create_task_group() as task_group:
         task_group.start_soon(daemon2.serve)
@@ -280,6 +280,8 @@ async def test_live_daemon_recovers_scoped_capability_after_restart(tmp_path: Pa
         )
         await recovered_client.call("shutdown")
 
+    assert created_file is not None
+    assert context is not None
     assert created_file["decision"] == "allow"
     assert destination.read_text(encoding="utf-8") == "recovered"
     assert any(

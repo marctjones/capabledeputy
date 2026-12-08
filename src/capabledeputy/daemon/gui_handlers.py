@@ -17,7 +17,12 @@ from capabledeputy.artifacts import ArtifactError, TypedArtifact, artifact_revie
 from capabledeputy.audit.events import EventType
 from capabledeputy.daemon.handlers import Handler
 from capabledeputy.daemon.settings_store import load_settings
-from capabledeputy.daemon.setup_plan import build_setup_check, build_setup_checks, build_setup_plan
+from capabledeputy.daemon.setup_plan import (
+    build_email_readiness,
+    build_setup_check,
+    build_setup_checks,
+    build_setup_plan,
+)
 from capabledeputy.daemon.workflow_templates import (
     build_workflow_templates,
     workflow_template_by_id,
@@ -68,6 +73,9 @@ def make_gui_handlers(app: App) -> dict[str, Handler]:
 
     async def setup_check(params: dict[str, Any]) -> dict[str, Any]:
         return build_setup_check(app)
+
+    async def email_readiness(params: dict[str, Any]) -> dict[str, Any]:
+        return build_email_readiness(app, session_id=str(params.get("session_id") or ""))
 
     async def workflow_templates(params: dict[str, Any]) -> dict[str, Any]:
         return build_workflow_templates()
@@ -231,6 +239,7 @@ def make_gui_handlers(app: App) -> dict[str, Handler]:
         "setup.status": setup_status,
         "setup.plan": setup_plan,
         "setup.check": setup_check,
+        "email.readiness": email_readiness,
         "workflow.templates": workflow_templates,
         "workflow.launch": workflow_launch,
         "policy.explain": policy_explain,
