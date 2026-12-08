@@ -81,31 +81,33 @@ async def test_config_handlers_report_validation_and_log_locations(tmp_path: Pat
     assert logs["logs"][0]["path"] == str(tmp_path / "audit.jsonl")
 
 
-def test_llm_settings_validate_and_normalize(tmp_path: Path) -> None:
+def test_llm_model_setting_normalizes(tmp_path: Path) -> None:
     path = tmp_path / "settings.json"
-    settings, changed = update_settings(
-        {"llm_backend": " LiteLLM ", "llm_model": " claude-haiku-4-5 ", "allow_remote_llm": True},
-        path=path,
-    )
-    assert (settings.llm_backend, settings.llm_model) == ("litellm", "claude-haiku-4-5")
-    assert set(changed) == {"llm_backend", "llm_model", "allow_remote_llm"}
-    with pytest.raises(ValueError, match="llm_backend must be"):
-        update_settings({"llm_backend": "openai"}, path=path)
-    with pytest.raises(ValueError, match="must be boolean"):
-        update_settings({"allow_remote_llm": "yes"}, path=path)
+    settings, changed = update_settings({"llm_model": " claude-sonnet-5-5 "}, path=path)
+    assert settings.llm_model == "claude-sonnet-5-5"
+    assert changed == ("llm_model",)
 
 
-def test_apply_llm_settings_sets_env_but_env_wins() -> None:
-    settings = DaemonSettings(
-        llm_backend="litellm", llm_model="claude-haiku-4-5", allow_remote_llm=True
-    )
-    env: dict[str, str] = {"CAPDEP_LLM_MODEL": "exported-model"}
-    apply_llm_settings(settings, env)
+def test_apply_llm_settings_remote_model_selects_api() -> None:
+    env: dict[str, str] = {}
+    apply_llm_settings(DaemonSettings(llm_model="claude-sonnet-5-5"), env)
     assert env == {
+        "CAPDEP_LLM_MODEL": "claude-sonnet-5-5",
         "CAPDEP_LLM_BACKEND": "litellm",
-        "CAPDEP_LLM_MODEL": "exported-model",
         "CAPDEP_ALLOW_REMOTE_LLM": "1",
     }
+
+
+def test_apply_llm_settings_local_model_selects_mlx() -> None:
+    env: dict[str, str] = {}
+    apply_llm_settings(DaemonSettings(llm_model="mlx/some/model"), env)
+    assert env == {"CAPDEP_LLM_MODEL": "mlx/some/model", "CAPDEP_LLM_BACKEND": "mlx"}
+
+
+def test_apply_llm_settings_env_wins_and_empty_is_noop() -> None:
+    env = {"CAPDEP_LLM_MODEL": "exported"}
+    apply_llm_settings(DaemonSettings(llm_model="claude-sonnet-5-5"), env)
+    assert env == {"CAPDEP_LLM_MODEL": "exported"}
     empty: dict[str, str] = {}
     apply_llm_settings(DaemonSettings(), empty)
     assert empty == {}
@@ -114,7 +116,9 @@ def test_apply_llm_settings_sets_env_but_env_wins() -> None:
 def test_apply_llm_settings_defaults_to_process_environ(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("CAPDEP_LLM_BACKEND", raising=False)
-    apply_llm_settings(DaemonSettings(llm_backend="mlx"))
-    assert os.environ["CAPDEP_LLM_BACKEND"] == "mlx"
+    for name in ("CAPDEP_LLM_MODEL", "CAPDEP_LLM_BACKEND", "CAPDEP_ALLOW_REMOTE_LLM"):
+        monkeypatch.delenv(name, raising=False)
+    apply_llm_settings(DaemonSettings(llm_model="mlx/x"))
+    assert os.environ["CAPDEP_LLM_MODEL"] == "mlx/x"
+    monkeypatch.delenv("CAPDEP_LLM_MODEL")
     monkeypatch.delenv("CAPDEP_LLM_BACKEND")

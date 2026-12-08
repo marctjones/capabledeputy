@@ -24,9 +24,7 @@ class DaemonSettings:
     launch_at_login: bool = False
     notifications_enabled: bool = True
     prefer_local_mlx: bool = True
-    llm_backend: str = ""
     llm_model: str = ""
-    allow_remote_llm: bool = False
     show_thinking_output: bool = False
     enable_screen_control: bool = False
     require_touch_id_for_high_risk: bool = False
@@ -107,11 +105,6 @@ def _coerce_value(key: str, value: Any) -> Any:
         if not profile:
             raise ValueError("image_profile must be non-empty")
         return profile
-    if key == "llm_backend":
-        backend = str(value).strip().lower()
-        if backend not in _LLM_BACKENDS:
-            raise ValueError("llm_backend must be empty, mlx, litellm, or claude-cli")
-        return backend
     if key == "llm_model":
         return str(value).strip()
     if key in _BOOL_FIELDS:
@@ -125,19 +118,21 @@ def apply_llm_settings(
     settings: DaemonSettings,
     environ: MutableMapping[str, str] | None = None,
 ) -> None:
-    """Project the LLM settings onto the env vars the LLM factory reads.
+    """Make ``llm_model`` the planner model: the one place it is configured.
 
-    An explicitly exported environment variable always wins, so shell
-    overrides and tests behave as before. Empty settings change nothing.
-    No credential is stored here: the API key stays in its own 0600 file
-    (see ``capabledeputy.secrets``).
+    ``mlx/<repo>`` selects the local MLX runtime; any other name (for example
+    ``claude-sonnet-5-5``) selects the Anthropic API via LiteLLM, using the key
+    from ``~/.config/anthropic/api.key``. Naming a remote model is the explicit
+    opt-in to remote inference. An exported ``CAPDEP_LLM_MODEL`` still wins, and
+    an empty setting changes nothing (local default). No credential lives here.
     """
     env = os.environ if environ is None else environ
-    wanted = (
-        ("CAPDEP_LLM_BACKEND", settings.llm_backend),
-        ("CAPDEP_LLM_MODEL", settings.llm_model),
-        ("CAPDEP_ALLOW_REMOTE_LLM", "1" if settings.allow_remote_llm else ""),
-    )
-    for name, value in wanted:
-        if value and not env.get(name):
-            env[name] = value
+    model = settings.llm_model
+    if not model or env.get("CAPDEP_LLM_MODEL"):
+        return
+    env["CAPDEP_LLM_MODEL"] = model
+    if model.startswith("mlx/"):
+        env.setdefault("CAPDEP_LLM_BACKEND", "mlx")
+    else:
+        env.setdefault("CAPDEP_LLM_BACKEND", "litellm")
+        env.setdefault("CAPDEP_ALLOW_REMOTE_LLM", "1")
