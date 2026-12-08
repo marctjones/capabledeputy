@@ -88,6 +88,8 @@ def _summarize_params(method: str, params: dict[str, Any]) -> str:
     one-line repr of the full dict (truncated)."""
     if not params:
         return ""
+    if method == "llm.set_api_key":
+        return "api_key=<redacted>"
 
     # Per-method extraction for the verbose-but-readable common cases.
     if method == "session.send":

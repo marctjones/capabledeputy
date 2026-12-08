@@ -109,6 +109,17 @@ def make_llm_client(model: str | None = None) -> LLMClient:
     return _make_litellm_client(model_spec)
 
 
+def make_client_for_model(model: str) -> LLMClient:
+    """Build the client for an explicit model name, ignoring CAPDEP_LLM_* env.
+
+    ``mlx/<repo>`` is local MLX; any other name goes to the Anthropic API via
+    LiteLLM. Used for live model switches, where stale env vars must not win.
+    """
+    if model.startswith("mlx/"):
+        return _make_mlx_client(model)
+    return _make_litellm_client(model)
+
+
 def _make_mlx_client(model_spec: str) -> LLMClient:
     repo = model_spec.removeprefix("mlx/")
     if not repo:

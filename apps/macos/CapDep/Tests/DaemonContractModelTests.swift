@@ -350,6 +350,25 @@ final class DaemonContractModelTests: XCTestCase {
         XCTAssertEqual(settings.rpcDictionary["image_profile"] as? String, "quality")
     }
 
+    func testDaemonSettingsRoundTripPlannerModel() {
+        XCTAssertEqual(DaemonSettings(dictionary: [:]).llmModel, "")
+        var settings = DaemonSettings(dictionary: ["llm_model": "claude-sonnet-5-5"])
+        XCTAssertEqual(settings.rpcDictionary["llm_model"] as? String, "claude-sonnet-5-5")
+        settings.llmModel = ""
+        XCTAssertEqual(settings.rpcDictionary["llm_model"] as? String, "")
+    }
+
+    func testPlannerModelChoicesKeepAnUnlistedModelVisible() {
+        XCTAssertEqual(PlannerModelChoice.choices(including: "").count, PlannerModelChoice.all.count)
+        XCTAssertEqual(
+            PlannerModelChoice.choices(including: "claude-sonnet-5-5").count,
+            PlannerModelChoice.all.count,
+        )
+        let custom = PlannerModelChoice.choices(including: "claude-custom")
+        XCTAssertEqual(custom.last?.id, "claude-custom")
+        XCTAssertEqual(custom.count, PlannerModelChoice.all.count + 1)
+    }
+
     func testDaemonSettingsPreserveBackendChoice() {
         let defaults = DaemonSettings(dictionary: [:])
         XCTAssertEqual(defaults.imageBackend, "configured")

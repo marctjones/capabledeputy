@@ -14,6 +14,12 @@ from capabledeputy.cli._managed_config import (
 )
 from capabledeputy.config.manifest import RuntimeManifest
 from capabledeputy.daemon.handlers import Handler
+from capabledeputy.daemon.llm_control import (
+    build_planner,
+    key_is_configured,
+    save_api_key,
+    swap_planner,
+)
 from capabledeputy.daemon.settings_store import (
     default_settings_path,
     load_settings,
@@ -39,7 +45,15 @@ def make_settings_handlers(
         updates = params.get("settings", params)
         if not isinstance(updates, dict):
             raise ValueError("settings update must be an object")
+        new_planner = None
+        if "llm_model" in updates:
+            wanted = str(updates["llm_model"]).strip()
+            if wanted != load_settings().llm_model:
+                # Build first: a bad model name must fail before anything is saved.
+                new_planner = build_planner(wanted)
         settings, changed = update_settings(updates)
+        if new_planner is not None:
+            swap_planner(app, new_planner)
         await app.audit.write(
             Event(
                 event_type=EventType.SETUP_CHANGED,
@@ -55,6 +69,20 @@ def make_settings_handlers(
             "path": str(default_settings_path()),
             "changed": list(changed),
         }
+
+    async def llm_key_status(params: dict[str, Any]) -> dict[str, Any]:
+        return {"configured": key_is_configured()}
+
+    async def llm_set_api_key(params: dict[str, Any]) -> dict[str, Any]:
+        save_api_key(params.get("api_key"))
+        # The audit record carries the action only, never the credential.
+        await app.audit.write(
+            Event(
+                event_type=EventType.SETUP_CHANGED,
+                payload={"action": "llm.set_api_key"},
+            ),
+        )
+        return {"configured": True}
 
     async def config_validate(params: dict[str, Any]) -> dict[str, Any]:
         requested = params.get("config_path")
@@ -146,6 +174,8 @@ def make_settings_handlers(
     return {
         "settings.get": settings_get,
         "settings.update": settings_update,
+        "llm.key_status": llm_key_status,
+        "llm.set_api_key": llm_set_api_key,
         "config.validate": config_validate,
         "config.log_locations": config_log_locations,
     }

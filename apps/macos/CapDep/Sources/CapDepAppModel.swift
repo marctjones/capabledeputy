@@ -27,6 +27,7 @@ final class CapDepAppModel: ObservableObject {
     @Published var overrideWindowID: String?
     @Published private(set) var turnStatusLine = ""
     @Published private(set) var daemonSettings = DaemonSettings.empty
+    @Published private(set) var llmKeyConfigured = false
     @Published private(set) var imageProfiles: [ImageProfile] = []
     @Published private(set) var imageReadiness = ImageReadiness.empty
     @Published private(set) var configValidation = ConfigValidation.empty
@@ -1990,6 +1991,24 @@ final class CapDepAppModel: ObservableObject {
             await refresh()
         } catch {
             lastError = error.localizedDescription
+        }
+    }
+
+    func refreshLLMKeyStatus() async {
+        let result = try? await client.call(method: "llm.key_status", params: [:]) as? [String: Any]
+        llmKeyConfigured = result?["configured"] as? Bool ?? false
+    }
+
+    /// Sends the key to the daemon, which stores it privately. The key is not
+    /// kept in app state, and the daemon never returns or logs it.
+    func saveLLMAPIKey(_ key: String) async -> Bool {
+        do {
+            _ = try await client.call(method: "llm.set_api_key", params: ["api_key": key])
+            llmKeyConfigured = true
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            return false
         }
     }
 

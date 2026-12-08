@@ -851,6 +851,7 @@ struct DaemonSettings: Hashable {
     var launchAtLogin: Bool
     var notificationsEnabled: Bool
     var preferLocalMLX: Bool
+    var llmModel: String
     var showThinkingOutput: Bool
     var enableScreenControl: Bool
     var requireTouchIDForHighRisk: Bool
@@ -864,6 +865,7 @@ struct DaemonSettings: Hashable {
         self.launchAtLogin = dictionary["launch_at_login"] as? Bool ?? false
         self.notificationsEnabled = dictionary["notifications_enabled"] as? Bool ?? true
         self.preferLocalMLX = dictionary["prefer_local_mlx"] as? Bool ?? true
+        self.llmModel = dictionary["llm_model"] as? String ?? ""
         self.showThinkingOutput = dictionary["show_thinking_output"] as? Bool ?? false
         self.enableScreenControl = dictionary["enable_screen_control"] as? Bool ?? false
         self.requireTouchIDForHighRisk = dictionary["require_touch_id_for_high_risk"] as? Bool ?? false
@@ -879,6 +881,7 @@ struct DaemonSettings: Hashable {
             "launch_at_login": launchAtLogin,
             "notifications_enabled": notificationsEnabled,
             "prefer_local_mlx": preferLocalMLX,
+            "llm_model": llmModel,
             "show_thinking_output": showThinkingOutput,
             "enable_screen_control": enableScreenControl,
             "require_touch_id_for_high_risk": requireTouchIDForHighRisk,
@@ -887,6 +890,27 @@ struct DaemonSettings: Hashable {
     }
 
     static let empty = DaemonSettings(dictionary: [:])
+}
+
+/// Planner models offered in settings. The empty id means "local default".
+/// The daemon accepts any model name; this list is only the GUI's shortlist.
+struct PlannerModelChoice: Identifiable, Hashable {
+    let id: String
+    let title: String
+
+    static let all: [PlannerModelChoice] = [
+        PlannerModelChoice(id: "", title: "Local (on this Mac)"),
+        PlannerModelChoice(id: "claude-sonnet-5-5", title: "Claude Sonnet (API)"),
+        PlannerModelChoice(id: "claude-opus-5-5", title: "Claude Opus (API)"),
+        PlannerModelChoice(id: "claude-haiku-4-5", title: "Claude Haiku (API)"),
+    ]
+
+    /// Keeps a model set outside the shortlist (for example by hand in
+    /// settings.json) visible and selectable instead of silently resetting it.
+    static func choices(including current: String) -> [PlannerModelChoice] {
+        guard !current.isEmpty, !all.contains(where: { $0.id == current }) else { return all }
+        return all + [PlannerModelChoice(id: current, title: current)]
+    }
 }
 
 struct ImageProfile: Identifiable, Hashable {

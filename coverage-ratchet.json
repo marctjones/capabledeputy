@@ -216,6 +216,14 @@
       "min_percent": 80.48,
       "statements": 374
     },
+    "daemon.file.llm-control": {
+      "covered": 44,
+      "files": [
+        "src/capabledeputy/daemon/llm_control.py"
+      ],
+      "min_percent": 100.0,
+      "statements": 44
+    },
     "daemon.file.mcp-admission-handlers": {
       "covered": 54,
       "files": [

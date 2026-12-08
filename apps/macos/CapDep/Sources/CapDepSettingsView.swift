@@ -113,7 +113,7 @@ private struct AssistantSettingsView: View {
         Form {
             LabeledContent("Daemon", value: model.connected ? "Connected" : "Offline")
             LabeledContent("Socket", value: model.client.socketPath)
-            LabeledContent("Model backend", value: "Daemon configured")
+            PlannerModelSection()
             Section("Build readiness") {
                 Label {
                     Text(model.buildReadiness.comparison.title)
@@ -222,6 +222,55 @@ private struct AssistantSettingsView: View {
             Task {
                 await model.selectImageProfile(value)
             }
+        }
+    }
+}
+
+private struct PlannerModelSection: View {
+    @EnvironmentObject private var model: CapDepAppModel
+    @State private var keyDraft = ""
+    @State private var keyMessage = ""
+
+    var body: some View {
+        Section("Planner model") {
+            Picker("Model", selection: modelBinding()) {
+                ForEach(PlannerModelChoice.choices(including: model.daemonSettings.llmModel)) { choice in
+                    Text(choice.title).tag(choice.id)
+                }
+            }
+            if !model.daemonSettings.llmModel.isEmpty {
+                LabeledContent("API key", value: model.llmKeyConfigured ? "Saved" : "Not set")
+                HStack {
+                    SecureField("Anthropic API key", text: $keyDraft)
+                        .textContentType(.password)
+                    Button("Save key") {
+                        let key = keyDraft
+                        Task {
+                            let saved = await model.saveLLMAPIKey(key)
+                            if saved { keyDraft = "" }
+                            keyMessage = saved ? "Key saved." : "Could not save the key."
+                        }
+                    }
+                    .disabled(keyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                if !keyMessage.isEmpty {
+                    Text(keyMessage).font(.caption).foregroundStyle(.secondary)
+                }
+                Text("Claude models send your prompts to the Anthropic API. The key is stored privately by the daemon and is never shown again.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .task { await model.refreshLLMKeyStatus() }
+    }
+
+    private func modelBinding() -> Binding<String> {
+        Binding {
+            model.daemonSettings.llmModel
+        } set: { value in
+            var updated = model.daemonSettings
+            updated.llmModel = value
+            Task { await model.updateSettings(updated) }
         }
     }
 }

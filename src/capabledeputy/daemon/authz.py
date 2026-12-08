@@ -51,6 +51,7 @@ OPERATOR_ONLY_METHODS: dict[str, str] = {
     "email.draft_begin_edit": "withdraw old exact review before human editing",
     "approval.task_list": "operator review of protected task action content and results",
     "settings.update": "operator-owned preferences include required approval authentication",
+    "llm.set_api_key": "writes the operator's API credential; the AI must never reach it",
     # session_handlers.py — explicit "the AI cannot invoke this" / "the AI
     # cannot self-shadow" / destructive-widening grant path.
     "operator.grant_capability": "may set allows_destructive=True with no origin restriction",
