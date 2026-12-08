@@ -190,3 +190,47 @@ def test_native_helper_inspection_never_authenticates(tmp_path: Path, monkeypatc
     monkeypatch.setattr(sys, "platform", "linux")
     assert setup_plan._email_auth_helper_status(True) == "unsupported"
     assert setup_plan._email_auth_helper_status(False) == "not_required"
+
+
+def test_unsafe_helper_permissions_are_unavailable(tmp_path: Path, monkeypatch):
+    from capabledeputy.cli import _managed_config
+
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(_managed_config, "user_config_dir", lambda: tmp_path)
+    helper = tmp_path / "helper"
+    helper.write_bytes(b"synthetic-helper-no-execution")
+    helper.chmod(0o777)  # group/world writable must never be trusted
+    config = tmp_path / "approval-auth.json"
+    config.write_text(
+        json.dumps(
+            {"helper_path": str(helper), "sha256": hashlib.sha256(helper.read_bytes()).hexdigest()}
+        )
+    )
+    config.chmod(0o600)
+    assert setup_plan._email_auth_helper_status(True) == "unavailable"
+
+
+async def test_rate_limited_scope_is_not_available(app: App):
+    from capabledeputy.policy.capabilities import RateLimit
+
+    cap = Capability(
+        CapabilityKind.IMAP_READ, "*", rate_limit=RateLimit(max_uses=1, window_seconds=3600)
+    )
+    session = await scoped_session(app, cap)
+    app.graph._sessions[session.id] = replace(
+        session, cap_uses={str(cap.audit_id): (NOW - timedelta(seconds=1),)}
+    )
+    result = setup_plan.build_email_readiness(app, session_id=str(session.id), now=NOW)
+    assert statuses(result)["read-scope"] == "missing_scope"
+
+
+@pytest.mark.parametrize(
+    "created_at", ["not-a-date", "2026-10-07T00:00:00", "2099-01-01T00:00:00+00:00"]
+)
+async def test_unparseable_naive_or_future_observation_times_are_ignored(app: App, created_at):
+    session = await scoped_session(app, Capability(CapabilityKind.IMAP_READ, "*"))
+    observe(app, session)
+    (row,) = app.email_sources._sources.values()
+    row["created_at"] = created_at
+    result = setup_plan.build_email_readiness(app, session_id=str(session.id), now=NOW)
+    assert statuses(result)["read-access"] == "unverified"
