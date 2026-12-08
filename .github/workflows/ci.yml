@@ -13,7 +13,7 @@ jobs:
     # arm64 macOS exercises the real target platform: mlx/mflux install, the
     # Apple-only code paths run, and coverage matches the macOS-calibrated
     # ratchet baseline. (Was ubuntu-latest, where those paths skipped — #354.)
-    runs-on: macos-14
+    runs-on: macos-15
     strategy:
       fail-fast: false
       matrix:
