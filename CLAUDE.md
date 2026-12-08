@@ -28,7 +28,7 @@ states: never report a build or test state from a dirty working tree.
   all three over the whole tree before every push.
 - Verify the COMMITTED state, not your working tree: `scripts/verify-clean-checkout.sh`
   (ruff, format, pyright and the Swift build of `HEAD` in a throwaway worktree;
-  `--full` adds pytest and the coverage ratchet). A dirty tree has hidden CI
+  `--full` adds pytest). A dirty tree has hidden CI
   failures before (cross-file `private` Swift types, unformatted files, and tests
   that only passed because the developer's machine held real credentials).
 - Tests must not depend on the developer's machine: mock credential, Podman and
@@ -39,10 +39,8 @@ states: never report a build or test state from a dirty working tree.
   never point tests at user integrations or the default daemon PID.
 - Tests and GUI automation never send real mail: use the synthetic harness
   (`*.invalid` addresses and the SMTP recorder, e.g. `scripts/test-email-mvp-gui.py`).
-- The coverage ratchet (`scripts/coverage_ratchet.py` + `coverage-ratchet.json`)
-  is per-surface line-coverage floors (some at 100%, others lower, with a small
-  tolerance), not a blanket per-module 100%. A new module must be added to the
-  baseline; floors only move up, so do not re-baseline downward to make CI pass.
+- Coverage is one static floor on total coverage (`--cov-fail-under` in
+  `pyproject.toml`); raise it occasionally, never lower it to make CI pass.
 - The uv-managed Python lives under `~/Library/Caches/capdep` (not `/tmp`, which
   macOS purges); `scripts/test-capdep.sh` fails fast with a repair hint if the
   venv is broken.

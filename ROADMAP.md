@@ -1041,7 +1041,7 @@ exposing every RPC everywhere.
   integration tests; refresh teardown now tolerates the app closing while a
   daemon RPC is returning.
 - `docs/testing.md` defines deterministic, live-daemon, macOS GUI-sensitive,
-  external MCP smoke, and coverage-ratchet tiers.
+  external MCP smoke, and coverage tiers.
 
 ## Follow-On Focus — v0.31.0 Multi-Session Security Context Observability
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Package and module coverage matrix for CapDep.
 
-This complements ``coverage_ratchet.py``. The ratchet enforces non-regression
-for selected safety surfaces; this script makes every Python package/module
-visible so low-coverage areas cannot hide behind a repo-wide average.
+CI enforces one static total-coverage floor (``--cov-fail-under`` in
+pyproject.toml); this script makes every Python package/module visible so
+low-coverage areas cannot hide behind the repo-wide average.
 """
 
 from __future__ import annotations

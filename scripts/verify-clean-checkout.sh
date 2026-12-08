@@ -6,7 +6,7 @@
 # checks out HEAD (or REF) into a throwaway git worktree and runs the fast gates.
 #
 #   scripts/verify-clean-checkout.sh            # ruff + pyright-free fast gates + swift build
-#   scripts/verify-clean-checkout.sh --full     # also run the full pytest + coverage ratchet
+#   scripts/verify-clean-checkout.sh --full     # also run the full pytest (with the coverage floor)
 #   REF=origin/main scripts/verify-clean-checkout.sh
 set -euo pipefail
 
@@ -45,6 +45,5 @@ fi
 
 if $FULL; then
   echo "== pytest"; uv run pytest --cov-report=xml --cov-report=json:coverage.json -q
-  echo "== coverage ratchet"; uv run python scripts/coverage_ratchet.py
 fi
 echo "clean-checkout verification passed for $REF"

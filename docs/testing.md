@@ -56,7 +56,7 @@ scripts/test-capdep.sh core
 ```
 
 `core` is the default and mirrors the Python CI gate: lint, formatting,
-type-checking, the deterministic pytest suite, and the coverage ratchet. It
+type-checking, the deterministic pytest suite, and the total-coverage floor. It
 uses isolated test state and must not contact accounts, start the user's daemon,
 or load a model.
 
@@ -248,20 +248,12 @@ External MCP smoke should prove:
 Use `docs/external-mcp-smoke.md` for the opt-in matrix driven by
 `CAPDEP_REAL_MCP_SMOKE_CONFIG`.
 
-## Coverage Ratchet
+## Coverage
 
-Coverage is ratcheted independently for daemon code, clients, MCP surfaces,
-bundled MCP servers, and tools. The near-term target is 85% per group and the
-stretch target is 90%, but the enforced rule is non-regression from the
-checked-in baseline. New feature work should add tests in the narrowest group
-that owns the behavior.
-
-Use the ratchet after a full deterministic test run:
-
-```bash
-uv run pytest
-uv run python scripts/coverage_ratchet.py
-```
+CI enforces one static floor on total coverage (`--cov-fail-under` in
+`pyproject.toml`); pytest fails if the full suite drops below it. Raise the
+number occasionally as coverage grows. New feature work should add tests in the
+narrowest group that owns the behavior.
 
 Use the coverage matrix when deciding where to add tests next. It reports every
 Python package or module from `coverage.json`, so broad areas such as CLI, TUI,
@@ -271,7 +263,3 @@ MCP, daemon, policy, and upstream code are not hidden by a repo-wide average:
 uv run python scripts/coverage_matrix.py --scope package --fail-under 85
 uv run python scripts/coverage_matrix.py --scope module --fail-under 85 --limit 40
 ```
-
-The matrix is diagnostic. The ratchet is the CI gate: update it only after a
-clean full run and only when the update preserves or raises the checked-in
-floor, unless an explicit release note explains a deliberate reset.

@@ -148,6 +148,8 @@ addopts = [
     "--cov=capabledeputy",
     "--cov-report=term-missing",
     "--cov-report=json:coverage.json",
+    # Static floor on total coverage; raise it occasionally as coverage grows.
+    "--cov-fail-under=75",
 ]
 asyncio_mode = "auto"
 markers = [

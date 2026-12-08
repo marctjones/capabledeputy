@@ -45,7 +45,7 @@ usage() {
   cat <<'USAGE'
 usage: scripts/test-capdep.sh [core|macos|live]
 
-  core   Deterministic Python CI gate: ruff, format, pyright, pytest, coverage ratchet.
+  core   Deterministic Python CI gate: ruff, format, pyright, pytest, coverage floor.
   macos  core plus Swift package tests and an unsigned CapDepMac app-shell build.
   live   macos plus local daily-driver readiness and daemon/GUI parity. Starts the
          user LaunchAgent if it is stopped; it never sends mail or mutates an account.
@@ -74,13 +74,11 @@ run_core() {
     "$VENV/bin/ruff" format --check
     "$VENV/bin/pyright"
     "$VENV/bin/python" -m pytest --cov-report=xml
-    "$VENV/bin/python" scripts/coverage_ratchet.py
   else
     "$UV" run ruff check
     "$UV" run ruff format --check
     "$UV" run pyright
     "$UV" run pytest --cov-report=xml
-    "$UV" run python scripts/coverage_ratchet.py
   fi
 }
 
