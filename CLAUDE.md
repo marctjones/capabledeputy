@@ -7,9 +7,12 @@ shell commands, and other important information, read the current plan:
 ## Project status & roadmap
 
 The current release line is **v0.58.0**, shipped with scoped capabilities.
-The active work is stabilization: **#319**, GUI acceptance **#331–334**,
-and credential-gated integrations **#325/#328**. See
-`docs/stabilization-plan.md` and `docs/release-checklist-mvp.md`.
+The active increment is **#57**, usable native email review on a reproducible
+build: **#503/#504/#505/#508** and **#497–#500**. Bounded email **#51** and
+**#319/#331–#333** are closed foundations. Next is reliable daily email **#54**,
+protected local documents/routing **#56**, then read-first integrations **#52**;
+workflow-relevant security evidence **#55** runs alongside delivery. Locally
+implemented, integrated, native-accepted and daily-use-verified are distinct states.
 The canonical, up-to-date roadmap is `ROADMAP.md`; per-version detail is in
 `CHANGELOG.md`; sequencing rationale is in `docs/implementation-plan.md`.
 Authoritative issue/milestone status lives in the GitHub tracker.

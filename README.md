@@ -125,6 +125,27 @@ The optional `.venv-images` environment is a uv-managed runtime isolation
 boundary for large image-generation dependencies, not a second developer
 environment.
 
+### Local image backend and verification
+
+In CapDepMac, open Settings → Assistant → Local image generation to choose
+the profile and backend: profile/operator configuration, automatic local
+selection, MFLUX/MLX, or Diffusers. The same operator preference is available
+from `capdep image backend mflux` (omit the value to inspect it; use
+`configured` to restore profile/environment selection). Changing a backend
+does not download its models or grant a session permission to generate images.
+Draw Things remains a standalone experiment, not an integrated backend.
+
+The default MFLUX profile uses the 4-bit Z-Image-Turbo asset. Readiness rejects
+an incomplete default-model cache. Successful generation requires a newly
+created PNG under the configured image output directory, bounded to 4 MiB and
+4096×4096 pixels, fully decoded with matching dimensions and one frame.
+The result records a SHA-256 digest and elapsed time. The daemon rechecks
+generated tool output rather than trusting an MCP server's verification claim,
+and only the verified path can become its generated-image attachment.
+These are structural checks, not content moderation, semantic quality review,
+authorization, or declassification: `decide()` and session labels still apply.
+See [configuration and validation evidence](docs/image-generation-verification.md).
+
 ```bash
 scripts/bootstrap-dev-env.sh
 uv run pytest
@@ -217,6 +238,11 @@ while earlier turns are still pending, daemon events are correlated back to the
 right turn, scrollback stays available across recovered sessions, and generated
 image/session artifacts are persisted so they remain visible to later turns in
 the same session.
+
+The session strip above chat shows your current session, read grants and data
+labels/taints. Open **Session details** for tools, capabilities, policy evidence
+and saved artifacts. Click the status icon beside any prompt for its live status
+or persisted processing history. See [request and session inspection](docs/request-inspector.md).
 
 ### Local image/model operations
 

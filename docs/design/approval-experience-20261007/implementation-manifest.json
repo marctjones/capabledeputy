@@ -1,0 +1,32 @@
+{
+  "scope": "Approval workflow implementation only; baseline-relative patch excludes pre-existing shared-checkout edits.",
+  "git_head": "7e86d3be5fe980b9ea8e9dd3ca8e12759e61279c",
+  "committed": false,
+  "files": {
+    "apps/macos/CapDep/Package.swift": "81410817e39857a2029f5b5825719ac09e35f1dd7c8b10b87317bf2d4b7058e5",
+    "apps/macos/CapDep/Sources/BackgroundGUITestHost.swift": "ee89c7b3a17fe543b816ae7ed8ca957d4f3291d4ae7616dc54c45588c99c50da",
+    "apps/macos/CapDep/Sources/CapDepAppModel.swift": "ad3b20d1b1acaf1078bd70fa44832520b491c015a842ce77a386b5b88f7ef2cf",
+    "apps/macos/CapDep/Sources/CapDepMacApp.swift": "6ae63520c6cef4f71a0a70ccea8f8f58b89987ba7665f87539bfceab99f77a79",
+    "apps/macos/CapDep/Sources/ChatView.swift": "65b5c8c9587249a5e10152d7a0d6ac7583454b8c8260582be3b6d32b00e6ea0c",
+    "apps/macos/CapDep/Sources/DashboardView.swift": "fdb6a76b4143a43efb4ddba5f87f2d927f2e98f46af087bfeb91d045bbdfa71c",
+    "apps/macos/CapDep/Sources/EmailReviewPresentation.swift": "ce6886d56ad1f742953f1c9c615f3b0f4defad5a66a1954cd447ff740e451332",
+    "apps/macos/CapDep/Sources/MenuBarView.swift": "fa25c08626d85235879dd8d3c0d8ae824f4305fe505eb411b75787cafdb0dba6",
+    "apps/macos/CapDep/Sources/Models.swift": "816fa171cb9565664c8cac3d4ed20dfd78fdf572fd2fc22578a91165cefc5900",
+    "apps/macos/CapDep/Sources/NotificationCenterBridge.swift": "6b0c00b7f1f7503dfc24e423b6b80edc512e65a97feee348661cd4f2239dedd7",
+    "apps/macos/CapDep/Sources/TaskApproval.swift": "d97d5cb869f86ed2adddf4c237032ab6b2366d6e3da8a92bc49f5aac0d177e42",
+    "apps/macos/CapDep/Sources/TaskApprovalView.swift": "4767bf4418d8cc7f5cff1e54b222e99546538534a25544f99af58b16fe95633e",
+    "apps/macos/CapDep/ApprovalAuth/main.swift": "d6b719f744acec365f7a07b3e7c9d170faa093deb20015c5794c06780619f895",
+    "apps/macos/CapDep/Tests/TaskApprovalTests.swift": "0d47d125c3abdc9a3c55f9c732b0132abc3fd04ebffc0c9e204387100b42ca58",
+    "src/capabledeputy/app.py": "0aa1b034e39a2be545354b61ea8467967df5b245f157ea8f88b4c47d258612bc",
+    "src/capabledeputy/approval/model.py": "f5411f964ad2a7898d2dff71a5bf9463000d1e40278da5cdc63cf91c7a606b4f",
+    "src/capabledeputy/approval/queue.py": "4032c958d6639e3772211aa4d0ba7585305be3ba9e3cef6b4a726aed380fa2b2",
+    "src/capabledeputy/approval/strong_auth.py": "c71ebc00cff0534d6d3d629a60ddd5ad6fa168f092661ed469f708165ffa174c",
+    "src/capabledeputy/daemon/approval_handlers.py": "218e75a5635c8671766e108ead9f50e3cdf897c6cc336c5ffb360b213890d778",
+    "src/capabledeputy/daemon/authz.py": "250aad91a7b2cc0cb84879391f8b9e3ada2c75266afd43cc00f54410bb936b18",
+    "scripts/install-native-approval-auth.py": "a661b924b4c282842f4b684097f88624798718cf16a83aa0b2d227dffeb1cbc0",
+    "scripts/test-email-mvp-gui.py": "71a6131b8426f81294bb211489649cadbcd9677986495b7213536c25db1f7210",
+    "tests/test_daemon_native_approval_auth.py": "00e33b6f34756bf36c6bd0bcf776fd47030d6c304db9f5ae1b8d33c49bc4ac05",
+    "tests/test_task_approval_lifecycle.py": "1259341af75c79f7c8606240a134408cd6161c9a153104a867c7c1b567af22a8",
+    "tests/test_email_mvp_journal_integration.py": "e10ae148bf0ba38955051fbdad82c31369815fb397f6b22a8b8e19f3814a0caa"
+  }
+}

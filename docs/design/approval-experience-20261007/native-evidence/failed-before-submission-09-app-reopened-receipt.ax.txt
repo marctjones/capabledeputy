@@ -1,0 +1,85 @@
+Window count: 1
+Window: CapDep
+AXGroup | missing value | missing value
+AXGroup | missing value | missing value
+AXStaticText | capdep.chat.session-summary | Summarize my recent emails. | Summarize my recent emails.
+AXStaticText | capdep.chat.session-summary | 1257a419 | 1257a419
+AXStaticText | capdep.chat.session-summary | Purpose: general | Purpose: general
+AXButton | capdep.chat.session-summary | missing value | missing value
+AXStaticText | capdep.chat.session-summary | Email read grant | Email read grant
+AXStaticText | capdep.chat.session-summary | Sensitive: personal | Sensitive: personal
+AXStaticText | capdep.chat.session-summary | Untrusted content taint | Untrusted content taint
+AXStaticText | capdep.chat.session-summary | 38 tools · strict | 38 tools · strict
+AXButton | capdep.email.open | missing value | missing value
+AXScrollArea | missing value | missing value
+AXButton | capdep.chat.request-inspector | missing value | missing value
+AXGroup | capdep.chat.message.user | missing value | missing value
+AXTextArea | capdep.chat.semantic-text | missing value | Summarize my recent emails.
+
+AXButton | capdep.chat.copy-markdown | missing value | missing value
+AXMenuButton | Text size | missing value
+AXImage | shield | missing value | missing value
+AXStaticText | CapDep | CapDep
+AXGroup | capdep.chat.message.assistant | missing value | missing value
+AXTextArea | capdep.chat.semantic-text | missing value | Read 2 of 2 recent emails (complete coverage).
+1. Alice — Meeting agenda: Please confirm tomorrow’s meeting agenda.
+2. Bob — Budget check-in: Please review the budget on Friday.
+Open Email drafts to select a source and prepare a reply.
+
+AXButton | capdep.chat.copy-response-markdown | missing value | missing value
+AXMenuButton | Text size | missing value
+AXButton | capdep.chat.request-inspector | missing value | missing value
+AXGroup | capdep.chat.message.user | missing value | missing value
+AXTextArea | capdep.chat.semantic-text | missing value | Show the Markdown rendering fixture.
+
+AXButton | capdep.chat.copy-markdown | missing value | missing value
+AXMenuButton | Text size | missing value
+AXImage | shield | missing value | missing value
+AXStaticText | CapDep | CapDep
+AXGroup | capdep.chat.message.assistant | missing value | missing value
+AXTextArea | capdep.chat.semantic-text | missing value | Rendering Fixture
+First paragraph with bold text and emphasis.
+Second paragraph stays separate from the first.
+1. First ordered item.
+2. Second ordered item with inline code.
+A quoted paragraph remains a quote.
+first code line
+second code line
+
+AXButton | capdep.chat.copy-response-markdown | missing value | missing value
+AXMenuButton | Copy code | missing value
+AXMenuButton | Text size | missing value
+AXGroup | capdep.task-review.card.1791382763226555 | missing value | missing value
+AXStaticText | Not sent | Not sent
+AXStaticText | Reply to alice@email-mvp.invalid | Reply to alice@email-mvp.invalid
+AXStaticText | Re: Meeting agenda — GUI reviewed | Re: Meeting agenda — GUI reviewed
+AXStaticText | The reply was not submitted. Prepare a fresh review before trying again. | The reply was not submitted. Prepare a fresh review before trying again.
+AXButton | capdep.task-review.open.1791382763226555 | missing value | missing value
+AXScrollBar | missing value | 0.656612529002
+AXValueIndicator | missing value | 0.656612529002
+AXButton | missing value | missing value
+AXButton | missing value | missing value
+AXButton | missing value | missing value
+AXButton | missing value | missing value
+AXGroup | missing value | missing value
+AXTextField | capdep.chat.input | missing value | 
+AXButton | capdep.chat.send | missing value | missing value
+AXButton | capdep.chat.refresh-context | missing value | missing value
+AXStaticText | Model: Fast · synthetic-email-mvp (direct_model_config) | Model: Fast · synthetic-email-mvp (direct_model_config)
+AXMenuButton | capdep.chat.model-mode | Auto | missing value
+AXButton | capdep.chat.browse-conversations | missing value | missing value
+AXButton | capdep.chat.new-session | missing value | missing value
+AXToolbar | missing value | missing value
+AXGroup | missing value | missing value
+AXMenuButton | capdep.chat.session-menu | Conversation | missing value
+AXGroup | missing value | missing value
+AXPopUpButton | missing value | General
+AXGroup | missing value | missing value
+AXStaticText | capdep.chat.connection-status | CapDep daemon connection Connected 0.58.0 | CapDep daemon connection Connected 0.58.0
+AXButton |  | missing value | missing value
+AXButton | missing value | missing value
+AXButton | missing value | missing value
+AXGroup | missing value | missing value
+AXGroup | missing value | missing value
+AXButton | missing value | missing value
+AXStaticText | CapDep | CapDep

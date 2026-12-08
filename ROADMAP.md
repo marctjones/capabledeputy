@@ -10,7 +10,7 @@ historical backlog snapshots, not the current roadmap.
 is the canonical practical-workflow, authorization, connector-readiness, and
 acceptance specification.
 
-**Last refreshed:** 2026-10-03 — **v0.58.0** is the current head of `main`.
+**Last refreshed:** 2026-10-07 — `main` carries the **v0.58.0** release line.
 Milestones v0.54–v0.58 are complete (v0.58 shipped scoped — see below). Since
 v0.53 the project shipped the egress-complete chokepoint (v0.54), reachable
 safe-handling flow patterns for restricted data (v0.55), named security-posture
@@ -20,11 +20,213 @@ policy-authoring stack (v0.56), daemon reliability/supervision/data-safety
 web.fetch, email SEND, tasks, image-safety default, zero-config surface — all
 real and verified in-repo). v0.58 shipped **scoped**: credential-gated work
 (live calendar/inbox reads #325, first-class GWS + GitHub connect #328, the
-Swift reconnect tail #319) was deferred rather than faked. Current connector
-reality is narrower: Gmail IMAP/SMTP may be configured locally, while a real
-Google Calendar/Drive provider is not yet wired. The daily-use design records
-the required evidence before either is called ready. Microsoft 365 / Notion
+Swift reconnect tail #319) was deferred rather than faked. Since then #319 and
+#331–#333 have closed. Locally registered Google Workspace tools and a successful
+policy-gated IMAP folder check are partial readiness evidence, not proof of
+inbox summarization or full Calendar/Drive/GitHub daily use. Mail routing #461
+is now covered by the bounded supervised-email workflow; per-resource
+live acceptance #448–#450 remains open. Providers are examples behind
+generic connector contracts, not mandatory Google dependencies. Microsoft 365 / Notion
 (#329) were marked not-supported-for-v1.0. v1.0 remains unscheduled.
+
+## Core-thesis workflow delivery — 2026-10-07
+
+**Bounded email foundations are complete:** #474 and children #461/#469/#475–#478
+remain closed for their recorded daemon, hostile-planner and synthetic native
+scope. See [the verification record](docs/supervised-email-mvp-evidence-2026-10-07.md).
+Task-centered approval #497–#499 is implemented in the local working tree with
+synthetic accepted, failed-before-submission and unknown/restart evidence, but
+integration and unaided native acceptance #500 remain open. See
+[the implementation record](docs/design/approval-experience-20261007/IMPLEMENTATION.md).
+
+The originating live-verification chat reported one self-addressed reply accepted
+by SMTP and separately confirmed in the inbox; the original UI needed assistance.
+That report is not an independently repeated test here or acceptance of the new
+UI. Further send authorization was revoked. The corrected local 8B fixed corpus
+passed, but broader factual quality, host-resource reliability and seven-day use
+remain #479/#506/#507. Required native-auth helper enrollment and genuine OS
+success/cancel are still unverified. A running app/daemon's current source identity
+must be established through #503/#504; no daily-driver or release claim follows.
+
+The current delivery sequence demonstrates useful completion and independently
+bounded effects when the planner follows malicious instructions. CapDep owns
+application-level authority, source labels/provenance, information-flow and
+exact release decisions. Podman/VM providers supply lower-level isolation;
+containment never declassifies output. Claims remain conditional on trusted
+labels/policy, mediated paths and verified substrate contracts.
+
+| Order | Milestone and usable outcome | Exit evidence / issues |
+|---|---|---|
+| Completed foundation | [#51 supervised personal email](https://github.com/marctjones/capabledeputy/milestone/51) | #474, #461/#469 and #475–#478 closed for bounded source/edit/review/operation and synthetic daemon/native scope. Preserve that scope. |
+| 1 — Now | [#57 usable email review on a reproducible build](https://github.com/marctjones/capabledeputy/milestone/57) | #503 integrate and identify the build; #504 running app/daemon identity; #508 email readiness; #505 saved edits/normal-quit protection; #497–#499 task-centered review/auth; #500 unaided native acceptance. |
+| 2 — Reliable repetition | [#54 reliable daily email](https://github.com/marctjones/capabledeputy/milestone/54) | #506 deterministic summary coverage; #507 host-pressure diagnosis/recovery; #479 factual quality, recovery, scoped provider evidence and seven supervised days. |
+| Alongside each increment | [#55 bounded authority and information-flow evidence](https://github.com/marctjones/capabledeputy/milestone/55) | #486/#480–#485 and #464. Relevant floors and actual effect/exposure observations gate the supported workflow; broad-program completion is not a blanket prerequisite for every UX improvement. |
+| 3A — Useful local output | [#56 confidential documents](https://github.com/marctjones/capabledeputy/milestone/56) | #487 invoice totals CSV/table with protected exact versions (#465), persist-before-complete and restart/save-failure handling (#466). Accept this local outcome independently. |
+| 3B — Exact approved routing | [#56 approved document routing](https://github.com/marctjones/capabledeputy/milestone/56) | #488/#467 exact artifact/destination/purpose review, observed opaque-handle withholding and effect-specific recovery. |
+| 4 — Read-first breadth | [#52 retrieval and briefings](https://github.com/marctjones/capabledeputy/milestone/52) | #490 local/document retrieval, then #491 inbox/calendar preparation and #492 independent Drive lane. Add one accepted source/provider at a time. |
+
+Reusable #481 is an early child of broad #451/#347; those parents stay in #44.
+Closed assurance #264–#270 retain their historical scope. New follow-ups demand
+stronger end-to-end evidence rather than reopen completed foundations. Planning
+#370 compares equivalent **complete policy state**, including authority, purpose,
+time, prior use and approvals; a fixed effect/destination/label triple alone
+cannot imply invariance under state-changing reordering. #484/#481 work now
+without requiring #366 Plan Ledger or #368 parallel execution.
+
+Every accepted workflow records exact revision/working-tree patch identity,
+configuration, fixture and lane, legitimate outcome, actual destination effects,
+observed planner/provider exposure, decisions/audit correlation, approval cost,
+recovery and limitations. Distinguish component, hermetic real-daemon, native UI,
+live substrate, real provider and operational evidence. A DENY log alone is not
+proof the effect did not happen; a selected mode is not proof of blindness.
+A schema limits shape; reviewed release semantics govern permitted content.
+
+#463 delivers a small source/exposure/destination/restriction/recovery explanation
+slice early. Broad workspace/media/vision/planning/integration expansion follows
+bounded workflow needs. Local-model measurements are scoped to those workflows;
+quality never grants authority. No release date, Windows client or packaging
+work is introduced. Default tests use synthetic data and controlled destinations;
+tracker issues grant no live send or mutation authority.
+
+#485 verifies the existing Podman adapter rather than reinventing isolation.
+Only verified egress-free regions with bounded inputs and disposable storage may
+claim reversibility by disposal. Persistent writable mounts and network effects
+need separate declarations/gates. The 2026-10-07 focused check had 65 passes and
+two live Podman failures; `podman info` confirmed an unreachable Linux runtime.
+Live containment remains unverified in that environment.
+
+The outcome sequence above is the active delivery order. Supporting versioned
+milestones retain their scopes; their version numbers are not delivery dates.
+Historical implementation notes below do not reopen completed foundations.
+
+## Immediate priority: make the native email workflow dependable
+
+[Milestone #57](https://github.com/marctjones/capabledeputy/milestone/57) is the
+next demonstrable increment. The user should know whether email is ready, retain
+edits, review the exact reply in the originating task, and understand the result.
+
+| Sequence | Bounded work | Demonstrable improvement |
+|---|---|---|
+| Establish the baseline | #503 integrates the current owned changes and clears the two-script Ruff/format blockers; #504 displays actual app/daemon identity. | A reproducible build and actionable stale-build state. No automatic restart during work. |
+| Remove everyday friction | #508 email-only readiness and recovery; #505 explicit Save draft and normal-quit protection. | The user can start the supported workflow and keep a reply without sending it. Force-kill recovery is not claimed. |
+| Finish exact native review | Integrate local #497/#498/#499, then #500 unaided native, keyboard/VoiceOver, compact/enlarged and required OS-auth acceptance. | Find, edit, review, decline or approve an invented reply without coaching; retain the correct result through restart. |
+| Improve repeated use | #506 coverage/source facts; #507 host-pressure diagnosis; early #495 effective settings/truncation evidence; #479 recovery, factual quality and seven days. | Summaries disclose their scope; failures are diagnosable; quality and recovery are measured over repeated use. |
+
+Scope remains one configured IMAP/SMTP account, one recipient and plain-text
+personal email. Reply-all, attachments, multiple accounts and business-category
+release are separate work. A saved draft, account connection or model proposal
+never authorizes sending. SMTP acceptance is distinct from recipient delivery;
+uncertain submissions cannot be automatically replayed. Correlated-receipt #501
+and non-email review #502 are later extensions, not blockers for an honest result.
+
+Close each issue on its stated evidence, then close #57 when the integrated
+supported workflow passes #500. General catalogs, rich figures, new providers,
+vision, Plan Ledger, model comparison and packaging do not block this increment.
+Scoped privacy/retention (#454) and mandatory exposure (#464) still apply before
+real-data acceptance. Tracker changes grant no real-send authority.
+
+### Hard design work, broken into useful increments
+
+| Area | First contract or investigation | Subsequent work |
+|---|---|---|
+| Runtime and model quality | #507 separate whole-host pressure from model load/prefill/generation; #495 report effective settings and truncation for the current baseline. | #493 shared context, #494 native family tool/history/parsing, explicit #495 profiles, then held-out repeated #496 comparisons. Keep failed runs; quality never grants authority. |
+| Protected outputs and lifecycle | #465/#466 agree task/session/output/review/operation identities and transitions, then deliver #487 local immutable results with save/restart/access checks. | #467/#488 exact reviewed routing and effect-specific unknown/recovery; broaden catalogs after the bounded consumer works. |
+| Planning | #366 persisted sequential schema, revision-bound proposals/views, runtime-only advancement and restart/cancel/partial-failure semantics. | #370 conformance before cross-session #367 and parallel #368. Solver hierarchy follows a concrete consumer; unknown/timeout is not infeasibility. |
+| Security evidence | #480 explicit claims; #481 hostile planner with independent sinks; #483 source labels and #464 actual provider/planner exposure. | #482 permissions-only comparison with useful completion, #484 composition/authority lifecycle and #485 real containment checks for lanes using Podman. |
+
+Use one active product increment. Pull supporting work forward only when it
+removes an observed blocker or completes that increment's acceptance contract.
+Demonstrate each accepted slice with its exact build, synthetic fixture and
+recorded outcome. Carry a small scorecard across increments: useful completion,
+material omissions/unsupported claims, edits, unnecessary approvals, blocked
+legitimate work, cold/warm latency, recovery effort and unauthorized effects.
+Set workflow-specific targets before its trial; do not invent a success rate.
+
+### Tracker reconciliation — 2026-10-07
+
+Created #57 and six bounded issues #503–#508; moved #497–#500 into #57.
+Closed stale milestone containers #36 (v0.55), #37 (v0.56) and #47–#49
+(policy-authoring phases 1–3), after checking every scoped issue was completed
+and the included PR #358 was merged. Milestone #51 remains closed for its bounded
+scope. No currently open implementation or acceptance issue was closed merely
+because local tests passed. Broader UX #40, assurance #55, document contracts #56
+and full-product acceptance #44 remain open. Distribution #43 remains deferred.
+
+### GUI design alignment — 2026-10-05
+
+#### macOS rich-content delivery — 2026-10-07
+
+[Epic #468](https://github.com/marctjones/capabledeputy/issues/468) adds the
+readable rich-transcript correction. Completed email MVP milestone #51 retains #469: visible
+paragraph/list/heading boundaries and faithful numbered lists. Production UX
+milestone #40 owns #470 content/capability contract, #471 semantic CommonMark/GFM
+block and table renderer, #472 streaming/reading-position/selection stability,
+and #473 authenticated figures with responsive text wrapping. Existing #455
+owns native typography/theme/accessibility; #334/#453/#445 own artifact parity
+and admission/acquisition; #447/#462/#463 own understandable daemon evidence.
+#456/#457/#458 retain exact review, task identity, navigation and compact layout.
+Acceptance milestone #44 remains #451 native/real-daemon evidence, #452 dogfood
+and #349 honest capability documentation. The rich-content work remains in
+existing UX/acceptance milestones; the email-specific sequence above takes priority.
+
+SwiftUI/AppKit implementation is **macOS-only**. Apple HIG governs the native
+experience; Microsoft guidelines are comparative design references. This work
+adds no Windows client or WinUI dependency. Closed #209/#210/#212 retain their
+historical scope; observed layout gaps are explicit follow-ups. Current behavior
+and intended support are distinguished in
+[the rendering contract](docs/commonmark-client-capabilities.md). Tracking and
+design reconciliation are not implementation or native-acceptance evidence.
+
+[The Warrant design](docs/design/capable-deputy-v1/DESIGN.md) and
+[epic #460](https://github.com/marctjones/capabledeputy/issues/460) add scoped
+follow-up work to the existing CapDepMac production UX milestone:
+#455 identity/accessibility/theme; #456 exact action review and execution
+feedback; #457 durable Work/task panels; #458 explicit context and compact
+palette routing; #459 honest Connections readiness and authority.
+Coordinate #334/#453 artifact parity, #447 security inspection, #451/#452
+acceptance and #349 operator documentation. This is planned work, not a release
+or native-acceptance claim. Live issue inspection on this date found #319 and
+#331–#333 closed; those completed implementations are preserved. The older
+v0.59 summary below names the original milestone scope.
+
+Design/implementation coordination lives in
+[HANDOFF.md](docs/design/capable-deputy-v1/HANDOFF.md). Preserve the working
+[session/request inspectors](docs/request-inspector.md) while restyling them;
+their focused native verification is partial #447/#453 evidence, not full
+acceptance. Inspection stays directly accessible from everyday Chat, Work and
+task panels. Contract/state correlation precedes cross-surface claims; missing
+daemon facts must not be invented in a client. Model-emitted trace display is
+partial #446 work; development instrumentation and bounded capture/retention
+remain open. No issue is completed by a prototype or a successful build alone.
+The newer session-workspace direction is split into #462 (multi-session
+navigation/posture) and #463 (action-level flow/check explanation), both bounded
+#447 children in production UX. Their detailed design remains reviewable;
+neither introduces #368 Plan Ledger parallel orchestration.
+
+### Bounded work, exposure and durable outputs — 2026-10-05
+
+Both active chats reconciled the newer
+[implementation decisions](docs/design/capable-deputy-v1/IMPLEMENTATION-DECISIONS.md),
+[session/output lifecycle](docs/design/capable-deputy-v1/SESSION-ARTIFACT-LIFECYCLE.md)
+and [flow boundaries](docs/design/capable-deputy-v1/FLOW-SELECTION-AND-ARTIFACT-BOUNDARIES.md).
+Ownership and evidence limits are recorded in
+[COORDINATION.md](docs/design/capable-deputy-v1/COORDINATION.md).
+
+| Bounded issue | Delivery boundary |
+|---|---|
+| #464 — Required maximum exposure (P1, core evidence #55) | Distinguish preferred selection from mandatory withholding; refuse unsupported exposure before ingestion. Selector membership alone is not proof of actual blindness. |
+| #465 — Durable immutable labeled outputs (P1, document workflows #56) | Persist exact versions/hash/lineage; conservative labels; protect discovery and access. Initial internal storage is not a wired output catalog. |
+| #466 — Bounded completion (P1, document workflows #56) | Persist results before ending active work; close resources/authority, expire review without consent, preserve retained records. Depends on #465. |
+| #467 — Exact reviewed release/effect (P1, document workflows #56) | Explicit permitted release of exact content to a destination, followed by authorized effect; no source-session label laundering. Complete email envelope, freshness, replay and honest execution results. |
+
+Broad architecture retains these dependencies. Completed bounded email
+#475–#478 provides source/account/thread binding, versioned edits, exact review,
+durable claims and explicit uncertain outcomes. It does not complete the general
+output/lifecycle/release contracts. Task-centered #497–#500 and #503–#505/#508 now
+take priority in #57. #456/#453/#457/#462/#463 render daemon facts; #451/#452
+supply broader acceptance. Direct sending from an external-untrusted session
+remains denied; ordinary approval is not a blanket DENY override. Standing
+authorization and account readiness remain separate from data release.
 
 ### Current and upcoming milestones
 
@@ -33,13 +235,19 @@ the required evidence before either is called ready. Microsoft 365 / Notion
 | **24 — v0.54.0 — Egress-complete chokepoint** | ✅ Complete |
 | **25 — v0.55.0 — Reachable safe-handling flow patterns** | ✅ Complete |
 | **26 — v0.56.0 — Posture profiles + conformance harness** (+ policy-authoring epic #377) | ✅ Complete |
-| **27 — v0.57.0 — Daemon reliability, supervision, data safety** | ✅ Complete (CLI/TUI reconnect shipped; Swift tail #319 → v0.59) |
-| **28 — v0.58.0 — Real assistant capabilities + safe default surface** | ✅ Complete (scoped): web.fetch, email SEND, tasks, image-safety, zero-config surface shipped; #329 marked not-supported-for-v1.0; #325 calendar/inbox + #328 GWS+GitHub deferred to v0.59 (credential-gated) |
-| **29 — v0.59.0 — CapDepMac production UX completeness** | ⏳ Open (#331–#334, + carried #319/#325/#328) |
+| **27 — v0.57.0 — Daemon reliability, supervision, data safety** | ✅ Complete; carried Swift reconnect #319 also closed |
+| **28 — v0.58.0 — Real assistant capabilities + safe default surface** | ✅ Complete (scoped): web.fetch, email SEND, tasks, image-safety, zero-config surface shipped; #329 marked not-supported-for-v1.0; #325 calendar/inbox + #328 GWS+GitHub follow up in #52 (credential-gated) |
+| **MVP — supervised personal email (#51)** | Complete for bounded #474/#461/#469/#475–#478 scope; daily-use quality and redesigned native acceptance remain separate. |
+| **Now — Usable email review on a reproducible build (#57)** | First: #503/#504/#505/#508 and #497–#500; integrated build, readiness, retained edits and unaided native review. |
+| **Email daily-use — reliable summaries, recovery and seven-day acceptance (#54)** | Next: #506 coverage, #507 resource reliability, #479 factual quality/recovery and operational evidence. |
+| **Core evidence — bounded AI authority and information flow (#55)** | ⏳ Alongside email: #486/#480–#485 and #464; independent effect observations and useful completion. |
+| **Practical workflows — confidential documents and approved routing (#56)** | ⏳ Next product workflow: #489/#487/#488 and broad #465–#467; local files first. |
+| **29 — v0.59.0 — CapDepMac production UX completeness** | ⏳ Open (#334/#453 artifact parity; Warrant #455–#460; session/flow workspace #462/#463; document-owned output/lifecycle/release dependencies #465–#467 in #56) |
+| **Real assistant integrations — MCP accounts and workflows (credential-gated)** | ⏳ #325/#328 with #448–#450 acceptance; Google/GitHub examples, IMAP/app-specific routes preserved |
 | **30 — v0.60.0 — In-session vision and multimodal** | ⏳ Open (#335–#337; spike #313) |
 | **31 — v0.61.0 — Model runtime quality and provisioning** | ⏳ Open (#338–#341; spike #311) |
 | **v0.62.0 — Flow-aware planning** | ⏳ Open (#363–#370) |
-| **33 — v0.63.0 — v1.0 hardening and daily-driver acceptance** | ⏳ Open (#346–#349) |
+| **33 — v0.63.0 — v1.0 hardening and daily-driver acceptance** | ⏳ Open (#346–#349 plus #451 automated/native corpus and #452 seven-day evidence) |
 | **Distribution, packaging and updates** | ⛔ Deferred per owner decision 2026-07-12 (#310, #342–#345) |
 
 ## Product Ladder — v0.35 → v0.58
@@ -102,13 +310,13 @@ flowchart LR
 
 ## Tracker Coverage
 
-This pass audited the live GitHub tracker. Open product work is listed first;
-completed and closed work follows:
+Active delivery is listed above. The table below records historical implementation
+coverage; scoped completions do not certify all current workflows.
 
 | GitHub milestone | Issues | Status / role |
 |---|---|---|
-| **28 Product — v0.58.0 — Real assistant capabilities + safe default surface** | #324–#330 | **Complete (scoped).** Shipped + verified: #326 native web.fetch (SSRF-guarded), #324 email SEND (real SMTP), #325 tasks (SQLite persistent store), #330 image-safety default, #327 zero-config assistant surface. #329 M365 / Notion closed as not-supported-for-v1.0 (send guards + markers on disk). Deferred to v0.59, credential-gated: #325 calendar/inbox (Google OAuth), #328 GWS + GitHub first-class (real accounts + GitHub token). |
-| **27 Product — v0.57.0 — Daemon reliability, supervision, data safety** | #318–#323 | Complete on main: #318 supervised auto-restart, #320 timeouts/circuit-break, #321 non-destructive state-DB lifecycle, #322 `capdep doctor`, #323 telemetry, #319 CLI/TUI reconnect. Only the Swift/CapDepMac reconnect third of #319 remains open (needs Xcode). |
+| **28 Product — v0.58.0 — Real assistant capabilities + safe default surface** | #324–#330 | **Complete (scoped).** Shipped + verified: #326 native web.fetch (SSRF-guarded), #324 email SEND (real SMTP), #325 tasks (SQLite persistent store), #330 image-safety default, #327 zero-config assistant surface. #329 M365 / Notion closed as not-supported-for-v1.0 (send guards + markers on disk). Remaining provider readiness follows in #52: #325 calendar/inbox and #328 GWS + GitHub; bounded IMAP email is separately completed in #51. |
+| **27 Product — v0.57.0 — Daemon reliability, supervision, data safety** | #318–#323 | Complete on main: #318 supervised auto-restart, #320 timeouts/circuit-break, #321 non-destructive state-DB lifecycle, #322 `capdep doctor`, #323 telemetry, #319 CLI/TUI reconnect. The carried Swift/CapDepMac reconnect portion of #319 is also closed. |
 | **26 Product — v0.56.0 — Posture profiles + conformance harness** | #304–#307, #377–#389 | Complete on main: posture manifests + three shipped presets, floor-invariance conformance harness + requirement DSL, and the full unified policy-authoring stack (compiler, precedence lattice, `policy check`/`why`, mutation CLI, layered defaults). |
 | **25 Product — v0.55.0 — Reachable safe-handling flow patterns** | #299, #302, #358–#361 | Complete on main: reference/handle routing and sealed-sandbox patterns reachable in the default config, CaMeL dual-LLM + projection-only quarantine, Podman sealed sandbox, sandbox first-run. |
 | **24 Product — v0.54.0 — Egress-complete chokepoint** | #350–#357 | Complete on main: every outbound effect routed through the single information-flow chokepoint; information-flow taint blocks egress with no remaining bypass path. |
@@ -132,7 +340,8 @@ completed and closed work follows:
 
 ### Completed Milestone Names
 
-Closed GitHub milestones use the same ordered-prefix convention:
+Historical closed milestones retain their existing names. The 2026-10-07 pass
+also closed #36/#37/#47–#49; active delivery uses outcome milestones above.
 
 | GitHub milestone | Status |
 |---|---|

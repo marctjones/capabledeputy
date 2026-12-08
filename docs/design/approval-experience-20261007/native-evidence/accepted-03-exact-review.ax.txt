@@ -1,0 +1,66 @@
+Window count: 1
+Window: CapDep
+AXGroup | missing value | missing value
+AXGroup | missing value | missing value
+AXStaticText | capdep.chat.session-summary | Summarize my recent emails. | Summarize my recent emails.
+AXStaticText | capdep.chat.session-summary | 49b7e276 | 49b7e276
+AXStaticText | capdep.chat.session-summary | Purpose: general | Purpose: general
+AXButton | capdep.chat.session-summary | missing value | missing value
+AXStaticText | capdep.chat.session-summary | Email read grant | Email read grant
+AXStaticText | capdep.chat.session-summary | Sensitive: personal | Sensitive: personal
+AXStaticText | capdep.chat.session-summary | Untrusted content taint | Untrusted content taint
+AXStaticText | capdep.chat.session-summary | 38 tools · strict | 38 tools · strict
+AXStaticText | capdep.chat.session-summary | 1 approvals pending | 1 approvals pending
+AXGroup | capdep.task-review.workspace | missing value | missing value
+AXButton | capdep.task-review.back | missing value | missing value
+AXStaticText | Summarize my recent emails. | Summarize my recent emails.
+AXGroup | capdep.email.review-envelope | missing value | missing value
+AXStaticText | From | From
+AXStaticText | capdep.task-review.field.from | owner@email-mvp.invalid · acceptance.imap | owner@email-mvp.invalid · acceptance.imap
+AXStaticText | To | To
+AXStaticText | capdep.task-review.field.to | alice@email-mvp.invalid | alice@email-mvp.invalid
+AXStaticText | Subject | Subject
+AXStaticText | capdep.task-review.field.subject | Re: Meeting agenda — GUI reviewed | Re: Meeting agenda — GUI reviewed
+AXScrollArea | missing value | missing value
+AXHeading | capdep.task-review.title | missing value | Send this reply?
+AXStaticText | Nothing has been sent. | Nothing has been sent.
+AXStaticText | capdep.task-review.body | Thursday works for me.
+
+1. Review the agenda.
+2. Confirm the meeting time.
+
+Thanks,
+Test User | Thursday works for me.
+
+1. Review the agenda.
+2. Confirm the meeting time.
+
+Thanks,
+Test User
+AXStaticText | 1 recipient · No attachments · Plain-text reply | 1 recipient · No attachments · Plain-text reply
+AXDisclosureTriangle | missing value | false
+AXDisclosureTriangle | missing value | false
+AXScrollBar | missing value | 0.0
+AXValueIndicator | missing value | 0.0
+AXButton | missing value | missing value
+AXButton | missing value | missing value
+AXButton | missing value | missing value
+AXButton | missing value | missing value
+AXStaticText | Sends this message from owner@email-mvp.invalid to alice@email-mvp.invalid. This message only. You cannot undo sending. | Sends this message from owner@email-mvp.invalid to alice@email-mvp.invalid. This message only. You cannot undo sending.
+AXButton | capdep.task-review.edit | missing value | missing value
+AXButton | capdep.email.deny | missing value | missing value
+AXButton | capdep.email.approve | missing value | missing value
+AXToolbar | missing value | missing value
+AXGroup | missing value | missing value
+AXMenuButton | capdep.chat.session-menu | Conversation | missing value
+AXGroup | missing value | missing value
+AXPopUpButton | missing value | General
+AXGroup | missing value | missing value
+AXStaticText | capdep.chat.connection-status | CapDep daemon connection Connected 0.58.0 | CapDep daemon connection Connected 0.58.0
+AXButton |  | missing value | missing value
+AXButton | missing value | missing value
+AXButton | missing value | missing value
+AXGroup | missing value | missing value
+AXGroup | missing value | missing value
+AXButton | missing value | missing value
+AXStaticText | CapDep | CapDep

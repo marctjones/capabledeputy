@@ -1,0 +1,33 @@
+{
+  "backend_regression": {
+    "passed": 282,
+    "log": "/tmp/capdep-approval-implementation/backend-regression-final.log"
+  },
+  "lifecycle_live_tui_client_parity": {
+    "passed": 28,
+    "log": "/tmp/capdep-approval-implementation/lifecycle-spectator.log",
+    "note": "Successful pytest exit followed by a Metal-device atexit warning in the sandbox."
+  },
+  "swift": {
+    "executed": 88,
+    "skipped": 1,
+    "failed": 0,
+    "log": "/tmp/capdep-approval-implementation/swift-final.log"
+  },
+  "pyright": {
+    "errors": 0,
+    "scope": "full tree"
+  },
+  "ruff": {
+    "changed_files": "pass",
+    "full_tree": "pre-existing findings in scripts/native-chat-test-daemon.py and scripts/test-native-chat-ux.py"
+  },
+  "native": {
+    "accepted": "PASS",
+    "unknown": "PASS",
+    "failed-before-submission": "PASS"
+  },
+  "manual_acceptance": "open: issue #500; genuine OS authentication and enrollment/packaging #499",
+  "real_mail_contacted_by_tests": false,
+  "committed": false
+}

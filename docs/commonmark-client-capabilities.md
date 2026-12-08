@@ -26,6 +26,54 @@ or partial image syntax, and terminal-control injection. Client tests assert the
 same fixtures at their declared capability level instead of pretending every
 interface can render identical rich output.
 
+## Native macOS correction and target — 2026-10-07
+
+Live native inspection and a standalone Foundation `.full` Markdown probe
+confirmed paragraph/list concatenation. Parsing presentation intents is not
+native document layout; closed #209/#210/#212 establish historical foundations,
+not complete rich-layout or accessibility acceptance.
+
+The first #469 correction (`3ca5d9e`) uses `.inlineOnlyPreservingWhitespace` for prose
+and removes generic numbered-link catalog rewriting. It preserves paragraph
+breaks, authored numbering and indentation while styling inline content. This
+is a bounded readable fallback, not complete CommonMark block rendering.
+Focused Swift tests: 28 passed, one missing-fixture skip; offscreen compact/light
+and wide/dark SwiftUI layouts inspected. Full-app VoiceOver, selection,
+streaming and restored-history acceptance were unverified at that checkpoint.
+#469 is closed; the fallback correction is a historical foundation.
+
+[Epic #468](https://github.com/marctjones/capabledeputy/issues/468) tracks:
+
+- [#469](https://github.com/marctjones/capabledeputy/issues/469): restore paragraph,
+  heading and list boundaries and preserve authored numbering/wording.
+- [#470](https://github.com/marctjones/capabledeputy/issues/470): specify the finite
+  content/parser/fallback/copy contract and correct capability claims.
+- [#471](https://github.com/marctjones/capabledeputy/issues/471): native semantic
+  CommonMark blocks and GFM tables, strikethrough, task lists and autolinks.
+- [#472](https://github.com/marctjones/capabledeputy/issues/472): stable streaming,
+  reading position and selection/copy across blocks.
+- [#473](https://github.com/marctjones/capabledeputy/issues/473): authenticated
+  figures with captions, alt text, surrounding-text flow and compact fallback.
+
+These are targets, not delivered capability claims. Figure placement is an
+explicit presentation extension rather than standard Markdown float syntax.
+Math, footnotes, diagram languages and other extensions require separate scope;
+raw HTML/script/style execution remains disabled. Unsupported content needs a
+readable fallback. Native visual/AX and interaction acceptance belongs to #451;
+parser tests and successful builds alone do not satisfy it.
+
+SwiftUI/AppKit delivery is macOS-only. Apple HIG is the platform baseline;
+Microsoft typography/accessibility guidance is comparative reference only.
+There is no Windows-client or WinUI commitment in this work. Use Mac semantic
+text styles and point-based layout with user text enlargement, rather than
+copying Windows effective-pixel measurements.
+
+Rendering is presentation. #453 owns daemon-authenticated, policy-permitted
+artifact resolution across routes; #445 owns daemon-mediated remote image
+acquisition. Model-authored paths, URLs, status claims and task checkboxes do not
+grant preview, network, execution or approval authority. Human-visible pixels
+are distinct from model ingestion (#335/#336), export and reviewed release.
+
 ## Native text contract implemented — 2026-10-07
 
 The no-image transcript path uses the pinned Swift Markdown 0.6.0 AST and

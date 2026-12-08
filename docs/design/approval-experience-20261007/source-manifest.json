@@ -1,0 +1,22 @@
+{
+  "purpose": "Read-only design source reference; not runtime or tested application identity",
+  "date": "2026-10-07",
+  "head": "7e86d3be5fe980b9ea8e9dd3ca8e12759e61279c",
+  "dirty_checkout": true,
+  "files": {
+    "apps/macos/CapDep/Sources/ApprovalDetailView.swift": "8c2bb04c47dfab4e4a24b8189c43511f6abc090fbf8a59ef6add531f9f1cb63c",
+    "apps/macos/CapDep/Sources/CapDepAppModel.swift": "b1db8fefa255928108269767a97dc86f5bfe5ee1cbf265e78cba426d56375154",
+    "apps/macos/CapDep/Sources/CapDepAppModel+Email.swift": "6ef380fdeeddacd304e275e772f487755a4a1dacc8daa72fb673038a68ae7940",
+    "apps/macos/CapDep/Sources/CapDepMacApp.swift": "f62786da1c7f3c8da6189885c8efc247800650b09554cb17a2201afaf7032b0e",
+    "apps/macos/CapDep/Sources/ChatView.swift": "35cd10af68e28663730e844146845841d32aba124aa1c6221acb323ffce50532",
+    "apps/macos/CapDep/Sources/DashboardView.swift": "cd6e68fe8b7c930503e27b77196a0cb3e3e30445ff8c77691c258d08fccb511a",
+    "apps/macos/CapDep/Sources/EmailDraftsView.swift": "370b15ef7a1305f431cc64940b1ecc30a88aa869242b48b2adf92a965de91643",
+    "apps/macos/CapDep/Sources/EmailReviewPresentation.swift": "723ae80d7798f95d366cce6cbe4850d89c0505b623a0e1036a212dfc08d9d486",
+    "src/capabledeputy/daemon/approval_handlers.py": "395188ad0ad2dc90b3ba2f7fd79ee87567cabf524c63eb7da1e0c09d8e1d2df1",
+    "src/capabledeputy/approval/queue.py": "117ae3cfb0b818476e26f703bc8f3a84ace8a3a8e3a7c59e519d85b23aada858",
+    "docs/handoffs/live-email-mvp-20261007.md": "4c0dd1796e4a418e401e8062e40789e27371dd3697cc73351ea245b10db99fc2",
+    "docs/handoffs/native-chat-ux-20261007.md": "e19c29ff7504a5ac7549ec5b9ef9387805376898697eda0b86fbad36b9b2e50c",
+    "docs/gui-greenfield-design.md": "cba15618d814b26f0a9c4a14e6dc080189160e2efd4a47454a3a949a6d9c28c7",
+    "docs/design/capable-deputy-v1/DESIGN.md": "76318cd135d40db247078ef38d394bd7b24bcd315adf58d4b0ebd017c5ec366c"
+  }
+}

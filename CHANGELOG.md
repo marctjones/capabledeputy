@@ -8,6 +8,22 @@ breaking changes).
 
 ### Changed
 
+- CapDepMac: prompt status icons open live/completed request timelines with model,
+  tool and daemon-decision evidence. Request history is persisted and paginated;
+  interrupted requests are not replayed on restart. The local state DB is owner-only.
+- CapDepMac: persistent current-session identity/access/taint summary and detailed
+  tools, grants, labels, decision context, workflow evidence and saved-artifact
+  inspection, backed by additive daemon security-context fields shared with Console.
+
+- Local image generation: native settings and CLI backend selection share an
+  audited daemon preference; managed MCP launches use the isolated image runtime
+  and no longer pin profile/model defaults over the GUI selection. Default
+  Z-Image-Turbo quantization matches the 4-bit asset. Generated PNGs are decoded,
+  size/dimension/path checked, and hashed before success; the daemon revalidates
+  MCP output and attachments exclude unverified extra markdown paths.
+- Local image intent: explicit "do not use web search" wording no longer
+  forces an additional web image fetch after generation.
+
 - Security: bumped `mcp` 1.27.0 → 2.2.0 (closes 3 high-severity upstream CVEs —
   WebSocket transport Host/Origin validation, HTTP transport session-principal
   checks, cross-client experimental-task access) plus `pypdf`, `aiohttp`,

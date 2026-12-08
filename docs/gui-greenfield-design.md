@@ -13,6 +13,71 @@ the daemon RPC/event contract first. The GUI may be platform-native and rich,
 but it should stay a thin client so the CLI, TUI, macOS GUI, and future
 Windows/Linux GUIs can share feature and safety semantics.
 
+## Visual identity and workflow alignment — 2026-10-05
+
+### Native macOS content and hierarchy correction — 2026-10-07
+
+The current implementation target is SwiftUI/AppKit on macOS. Apple Human
+Interface Guidelines define platform behavior; Microsoft typography and
+accessibility guidance provide comparative reference, not a Windows-client or
+WinUI implementation requirement. Retain the Warrant identity while adopting
+native semantic text styles, adjustable reading size, paragraph spacing,
+accessible block structure and compact layouts. Prototype pixels and Windows
+effective pixels are not Mac point-based implementation constants.
+
+[Epic #468](https://github.com/marctjones/capabledeputy/issues/468) owns rich
+content delivery: #469 fixes concatenated paragraphs/lists and numbering
+rewrites; #470 specifies the finite dialect/fallback/native architecture;
+#471 renders semantic CommonMark/GFM including tables; #472 preserves reading
+position and selection during updates; #473 adds authenticated figures with
+text flow and responsive stacking. #455 and #451 own accessibility/native
+acceptance. Figure placement is an explicit layout extension; raw HTML is not
+enabled to achieve it. Viewing a picture and giving its pixels to a model are
+separate operations.
+
+Everyday security presentation answers what the task can do, what information
+is involved, what the planner actually received, and what happened. Keep scoped
+authority, sensitivity, integrity and observed handling separate with evidence
+freshness (#447/#462/#463). Daemon statuses and approval controls remain visually
+distinct from model-authored Markdown. Task checkboxes are content, not actions.
+Exact reviewed bytes/destination/version remain authoritative (#456/#453).
+
+#470/#457/#462 must reconcile the Work/Approvals/Activity navigation described
+here with later Sessions/Outputs/Profiles proposals before shell changes. Keep
+direct inspection links and correlated task/session/output identity; wrap or
+stack posture details and simplify toolbar overflow in compact/enlarged-text
+layouts (#458). This reconciliation specifies future delivery and does not
+claim those navigation or renderer changes have shipped.
+
+The owner-approved visual direction is **The Warrant**: charcoal structure,
+warm paper work surfaces, restrained sage/amber decision states, serif
+orientation headings and readable native controls. The bounded D/C-D mark
+symbolizes a deputy carrying explicit authority. Use precise connection and
+action state copy; do not imply the agent reproduces the principal’s judgment.
+The secondary brand line is “Capable action. Clear authority.”
+
+The editable proposal and tokens are in
+[design/capable-deputy-v1/DESIGN.md](design/capable-deputy-v1/DESIGN.md).
+[Issue #460](https://github.com/marctjones/capabledeputy/issues/460) tracks
+identity/theme (#455), narrow action review (#456), durable Work/task panels
+(#457), explicit fresh context and compact palette routing (#458), and
+Connections readiness distinct from authority (#459).
+
+Everyday navigation should emphasize Work, Approvals, Activity, Connections
+and Settings, retaining session/workflow/schedule and policy/provenance/trust
+controls in discoverable secondary routes. A task panel retains its submitted
+goal and daemon-correlated context/results after the composer clears. Approval
+must show exact action, destination, included data and scope; persistent
+relationship/pattern/group changes use separate explained review. Daemon
+confirmation of authorization and confirmation of execution remain distinct.
+Existing explicitly authorized payload-specific declassification workflows
+retain their scoped semantics; a source session does not gain blanket egress.
+
+The concept board and HTML are design examples, not native acceptance or
+provider-readiness evidence. #334/#453, #447, #451/#452 and #349 carry artifact,
+inspection, acceptance and documentation alignment. No new graphical route
+may bypass the daemon or invent planning/execution state from model prose.
+
 ## Design thesis
 
 CapDep should not be a full-screen chatbot. It should be a desktop control

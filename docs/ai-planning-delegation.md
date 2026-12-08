@@ -14,6 +14,8 @@ Read alongside:
 - `docs/trust-model.md` — whether/when an action proceeds, who authorizes.
 - `docs/llm-flow-patterns.md` — the five ways a planner may relate to labeled data.
 - `docs/security-models.md` — the formal-model lineage.
+- `docs/hierarchical-planning-design.md` — proposed task hierarchy, deterministic
+  constraint tooling, skill workflow, and travel/expedition evaluation plan.
 
 ## 1. The delegation litmus (one rule)
 

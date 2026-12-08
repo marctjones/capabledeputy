@@ -1,0 +1,113 @@
+Window count: 2
+Window: CapDep
+AXGroup | missing value | missing value
+AXGroup | missing value | missing value
+AXStaticText | capdep.chat.session-summary | Summarize my recent emails. | Summarize my recent emails.
+AXStaticText | capdep.chat.session-summary | 44f04693 | 44f04693
+AXStaticText | capdep.chat.session-summary | Purpose: general | Purpose: general
+AXButton | capdep.chat.session-summary | missing value | missing value
+AXStaticText | capdep.chat.session-summary | Email read grant | Email read grant
+AXStaticText | capdep.chat.session-summary | Sensitive: personal | Sensitive: personal
+AXStaticText | capdep.chat.session-summary | Untrusted content taint | Untrusted content taint
+AXStaticText | capdep.chat.session-summary | 38 tools · strict | 38 tools · strict
+AXButton | capdep.email.open | missing value | missing value
+AXScrollArea | missing value | missing value
+AXButton | capdep.chat.request-inspector | missing value | missing value
+AXGroup | capdep.chat.message.user | missing value | missing value
+AXTextArea | capdep.chat.semantic-text | missing value | Summarize my recent emails.
+
+AXButton | capdep.chat.copy-markdown | missing value | missing value
+AXMenuButton | Text size | missing value
+AXImage | shield | missing value | missing value
+AXStaticText | CapDep | CapDep
+AXGroup | capdep.chat.message.assistant | missing value | missing value
+AXTextArea | capdep.chat.semantic-text | missing value | Read 2 of 2 recent emails (complete coverage).
+1. Alice — Meeting agenda: Please confirm tomorrow’s meeting agenda.
+2. Bob — Budget check-in: Please review the budget on Friday.
+Open Email drafts to select a source and prepare a reply.
+
+AXButton | capdep.chat.copy-response-markdown | missing value | missing value
+AXMenuButton | Text size | missing value
+AXStaticText | capdep.chat.prompt-activity | Prompt activity | Prompt activity
+AXButton | capdep.chat.prompt-activity | missing value | missing value
+AXStaticText | capdep.chat.prompt-activity | Completed | Completed
+AXStaticText | capdep.chat.prompt-activity | 462f2493 | 462f2493
+AXStaticText | capdep.chat.prompt-activity | Summarize my recent emails. | Summarize my recent emails.
+AXGroup | capdep.task-review.card.1791382469428249 | missing value | missing value
+AXStaticText | Send outcome unknown | Send outcome unknown
+AXStaticText | Reply to alice@email-mvp.invalid | Reply to alice@email-mvp.invalid
+AXStaticText | Re: Meeting agenda — GUI reviewed | Re: Meeting agenda — GUI reviewed
+AXStaticText | The mail service may have received this reply. Check its status before considering another send. | The mail service may have received this reply. Check its status before considering another send.
+AXButton | capdep.task-review.open.1791382469428249 | missing value | missing value
+AXStaticText | Tool activity | Tool activity
+AXImage | wrench | missing value | missing value
+AXStaticText | quarantined.summarize_mail | quarantined.summarize_mail
+AXStaticText | reversible/system, non-egressing — optimistic auto-execution | reversible/system, non-egressing — optimistic auto-execution
+AXScrollBar | missing value | 0.481386392811
+AXValueIndicator | missing value | 0.481386392811
+AXButton | missing value | missing value
+AXButton | missing value | missing value
+AXButton | missing value | missing value
+AXButton | missing value | missing value
+AXGroup | missing value | missing value
+AXTextField | capdep.chat.input | missing value | 
+AXButton | capdep.chat.send | missing value | missing value
+AXButton | capdep.chat.refresh-context | missing value | missing value
+AXStaticText | Model: Fast · synthetic-email-mvp (direct_model_config) | Model: Fast · synthetic-email-mvp (direct_model_config)
+AXMenuButton | capdep.chat.model-mode | Auto | missing value
+AXButton | capdep.chat.browse-conversations | missing value | missing value
+AXButton | capdep.chat.new-session | missing value | missing value
+AXToolbar | missing value | missing value
+AXGroup | missing value | missing value
+AXMenuButton | capdep.chat.session-menu | Conversation | missing value
+AXGroup | missing value | missing value
+AXPopUpButton | missing value | General
+AXGroup | missing value | missing value
+AXStaticText | capdep.chat.connection-status | CapDep daemon connection Connected 0.58.0 | CapDep daemon connection Connected 0.58.0
+AXButton |  | missing value | missing value
+AXButton | missing value | missing value
+AXButton | missing value | missing value
+AXGroup | missing value | missing value
+AXGroup | missing value | missing value
+AXButton | missing value | missing value
+AXStaticText | CapDep | CapDep
+Window: Email Replies
+AXGroup | missing value | missing value
+AXGroup | missing value | missing value
+AXStaticText | Email Replies | Email Replies
+AXButton | capdep.email.done | missing value | missing value
+AXStaticText | Drafts stay local. Each send requires review of its exact account, recipient and content. | Drafts stay local. Each send requires review of its exact account, recipient and content.
+AXScrollArea | missing value | missing value
+AXStaticText | Source Messages | Source Messages
+AXStaticText | Sending account configured; exact approval is still required | Sending account configured; exact approval is still required
+AXStaticText | Meeting agenda | Meeting agenda
+AXStaticText | From: Alice <alice@email-mvp.invalid> | From: Alice <alice@email-mvp.invalid>
+AXStaticText | Account: acceptance.imap | Account: acceptance.imap
+AXButton | capdep.email.reply.fbc67fb5-7938-4b83-8854-7f8ab8e533c4 | missing value | missing value
+AXStaticText | Budget check-in | Budget check-in
+AXStaticText | From: Bob <bob@email-mvp.invalid> | From: Bob <bob@email-mvp.invalid>
+AXStaticText | Account: acceptance.imap | Account: acceptance.imap
+AXButton | capdep.email.reply.d48168ea-15df-473a-8514-603785ef6321 | missing value | missing value
+AXStaticText | Saved Drafts | Saved Drafts
+AXButton | capdep.email.draft.affd07c6-a5f2-450b-b67c-ff993934feee | missing value | missing value
+AXStaticText | Send History | Send History
+AXStaticText | Re: Meeting agenda — GUI reviewed | Re: Meeting agenda — GUI reviewed
+AXStaticText | alice@email-mvp.invalid | alice@email-mvp.invalid
+AXDisclosureTriangle | missing value | false
+AXStaticText | capdep.email.operation.076e0ae7-6f24-408d-982c-756751ef4cde | Outcome unknown — do not resend without reconciliation | Outcome unknown — do not resend without reconciliation
+AXStaticText | Synthetic connection lost after DATA | Synthetic connection lost after DATA
+AXStaticText | Operator verification: smtp accepted | Operator verification: smtp accepted
+AXStaticText | Synthetic provider ledger confirms this exact Message-ID was accepted. | Synthetic provider ledger confirms this exact Message-ID was accepted.
+AXScrollBar | missing value | 0.0
+AXValueIndicator | missing value | 0.0
+AXButton | missing value | missing value
+AXButton | missing value | missing value
+AXButton | missing value | missing value
+AXButton | missing value | missing value
+AXButton | capdep.email.reload | missing value | missing value
+AXButton | missing value | missing value
+AXButton | missing value | missing value
+AXGroup | missing value | missing value
+AXGroup | missing value | missing value
+AXButton | missing value | missing value
+AXStaticText | Email Replies | Email Replies

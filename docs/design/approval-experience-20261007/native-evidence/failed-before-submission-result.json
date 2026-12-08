@@ -1,0 +1,39 @@
+{
+  "result": "PASS",
+  "driver": "background native macOS Accessibility",
+  "foreground_activation": false,
+  "background_checks": 83,
+  "keyboard_or_mouse_events": false,
+  "smtp_outcome": "failed_before_submission",
+  "steps": [
+    "natural summary submitted using native controls",
+    "selected source and saved edited subject/body through native controls",
+    "exact account/recipient/content reviewed inside original task window",
+    "back kept consent pending; editing superseded it and produced a fresh exact review",
+    "one deliberate task review submitted exactly once and kept its result in place",
+    "daemon restart retained task receipt without another send",
+    "native transcript preserved paragraphs, heading/list boundaries, quote and code lines",
+    "app restart reloaded persisted transcript and source-session receipt without resending"
+  ],
+  "evidence": {
+    "synthetic": true,
+    "real_accounts_used": false,
+    "imap_reads": 1,
+    "smtp_attempt_count": 1,
+    "smtp_attempts": [
+      {
+        "to": "alice@email-mvp.invalid",
+        "subject": "Re: Meeting agenda \u2014 GUI reviewed",
+        "body": "Thursday works for me.\n\n1. Review the agenda.\n2. Confirm the meeting time.\n\nThanks,\nTest User\nReviewed again.",
+        "from_addr": "owner@email-mvp.invalid",
+        "account_fingerprint": "58dea25e2a795a05b9952ce6d076e1c95bd065dd0e8aafdc82869c923826495a",
+        "in_reply_to": "<agenda@email-mvp.invalid>",
+        "references": "<thread@email-mvp.invalid> <agenda@email-mvp.invalid>",
+        "message_id": "<e4ca951d-752d-49cc-a1fe-25c19e54f7e7.v3@capabledeputy.local>"
+      }
+    ]
+  },
+  "socket": "/tmp/cdmvp-58rjfjdg/daemon.sock",
+  "real_mail_contacted": false,
+  "reopen_session_selection": "DEBUG setup calls production focusSession on an authorized daemon-listed session"
+}
