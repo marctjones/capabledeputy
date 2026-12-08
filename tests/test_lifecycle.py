@@ -25,7 +25,7 @@ from capabledeputy.policy.capabilities import DEFAULT_MAX_DELEGATION_DEPTH
 from tests._socket_helpers import short_socket_path
 
 
-async def _wait_for_socket(path: Path, timeout: float = 15.0) -> None:
+async def _wait_for_socket(path: Path, timeout: float = 60.0) -> None:
     deadline = anyio.current_time() + timeout
     while anyio.current_time() < deadline:
         if path.exists():

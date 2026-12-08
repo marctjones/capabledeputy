@@ -239,4 +239,9 @@ async def test_tui_spectator_mounts_against_live_daemon(tmp_path: Path) -> None:
             assert app.query_one("#sessions") is not None
             assert app.query_one("#approvals") is not None
             assert app.query_one("#events") is not None
+            # The spectator syncs asynchronously; wait for it instead of racing.
+            for _ in range(100):
+                if app._sessions:
+                    break
+                await pilot.pause(0.1)
             assert app._sessions
