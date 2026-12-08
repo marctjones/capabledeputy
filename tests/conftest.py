@@ -10,10 +10,31 @@ extending TUI coverage cheap.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+import os
+from collections.abc import AsyncIterator, Iterator
 from typing import Any
 
 import pytest
+
+_LLM_ENV = (
+    "CAPDEP_LLM_MODEL",
+    "CAPDEP_LLM_BACKEND",
+    "CAPDEP_ALLOW_REMOTE_LLM",
+    "ANTHROPIC_API_KEY",
+)
+
+
+@pytest.fixture(autouse=True)
+def _restore_llm_env() -> Iterator[None]:
+    """Daemon startup projects the operator's saved llm_model onto the process
+    environment. Restore it after every test so that never leaks into the next."""
+    saved = {name: os.environ.get(name) for name in _LLM_ENV}
+    yield
+    for name, value in saved.items():
+        if value is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = value
 
 
 class ScriptedClient:

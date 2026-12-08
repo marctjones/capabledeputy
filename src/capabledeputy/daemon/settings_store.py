@@ -123,16 +123,18 @@ def apply_llm_settings(
     ``mlx/<repo>`` selects the local MLX runtime; any other name (for example
     ``claude-sonnet-5-5``) selects the Anthropic API via LiteLLM, using the key
     from ``~/.config/anthropic/api.key``. Naming a remote model is the explicit
-    opt-in to remote inference. An exported ``CAPDEP_LLM_MODEL`` still wins, and
-    an empty setting changes nothing (local default). No credential lives here.
+    opt-in to remote inference. When set, it is authoritative: it overrides any
+    ``CAPDEP_LLM_*`` left in the environment by a launcher script, so the saved
+    setting and the running daemon never disagree. Empty changes nothing. No
+    credential lives here.
     """
     env = os.environ if environ is None else environ
     model = settings.llm_model
-    if not model or env.get("CAPDEP_LLM_MODEL"):
+    if not model:
         return
     env["CAPDEP_LLM_MODEL"] = model
     if model.startswith("mlx/"):
-        env.setdefault("CAPDEP_LLM_BACKEND", "mlx")
+        env["CAPDEP_LLM_BACKEND"] = "mlx"
     else:
-        env.setdefault("CAPDEP_LLM_BACKEND", "litellm")
-        env.setdefault("CAPDEP_ALLOW_REMOTE_LLM", "1")
+        env["CAPDEP_LLM_BACKEND"] = "litellm"
+        env["CAPDEP_ALLOW_REMOTE_LLM"] = "1"

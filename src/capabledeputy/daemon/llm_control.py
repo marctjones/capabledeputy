@@ -20,14 +20,19 @@ from pathlib import Path
 from capabledeputy.app import App
 from capabledeputy.llm.client import LLMClient
 from capabledeputy.llm.factory import default_llm_model_spec, make_client_for_model
-from capabledeputy.secrets import ENV_VAR, USER_CONFIG_KEY_PATH
+from capabledeputy.secrets import ENV_VAR, USER_CONFIG_KEY_PATH, load_anthropic_api_key
 
 _KEY_PREFIX = "sk-ant-"
 
 
 def build_planner(model: str) -> LLMClient:
     """Construct the client for ``model`` ('' means the platform default)."""
-    return make_client_for_model(model or default_llm_model_spec())
+    spec = model or default_llm_model_spec()
+    if not spec.startswith("mlx/"):
+        # The key file is otherwise read only at daemon start, and only when the
+        # startup model was already a Claude one.
+        load_anthropic_api_key([USER_CONFIG_KEY_PATH])
+    return make_client_for_model(spec)
 
 
 def swap_planner(app: App, client: LLMClient) -> None:

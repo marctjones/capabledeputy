@@ -26,8 +26,9 @@ KEY = "sk-ant-test-0000"
 def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     key_path = tmp_path / "anthropic" / "api.key"
     monkeypatch.setattr(llm_control, "USER_CONFIG_KEY_PATH", key_path)
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    # A private environ that also redirects the config dir, so nothing a test
+    # sets can leak into later tests or touch the real ~/.config.
+    monkeypatch.setattr(os, "environ", {"XDG_CONFIG_HOME": str(tmp_path / "xdg")})
     return key_path
 
 
@@ -52,7 +53,7 @@ def test_save_api_key_writes_private_file_and_env(
     assert isolated.parent.stat().st_mode & 0o777 == 0o700
     assert os.environ["ANTHROPIC_API_KEY"] == KEY
     assert key_is_configured() is True
-    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    del os.environ["ANTHROPIC_API_KEY"]
     assert key_is_configured() is True  # file alone is enough
     isolated.write_text("  \n", encoding="utf-8")
     assert key_is_configured() is False
@@ -67,6 +68,14 @@ def test_save_api_key_cleans_up_on_failure(isolated: Path, monkeypatch: pytest.M
         save_api_key(KEY)
     assert list(isolated.parent.iterdir()) == []
     assert "ANTHROPIC_API_KEY" not in os.environ
+
+
+def test_build_planner_loads_the_saved_key_for_api_models(isolated: Path) -> None:
+    isolated.parent.mkdir(parents=True)
+    isolated.write_text(KEY + "\n", encoding="utf-8")
+    assert "ANTHROPIC_API_KEY" not in os.environ
+    build_planner("claude-sonnet-5-5")
+    assert os.environ["ANTHROPIC_API_KEY"] == KEY
 
 
 def test_build_planner_picks_api_or_local() -> None:

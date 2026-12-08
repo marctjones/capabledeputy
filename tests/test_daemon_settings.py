@@ -104,21 +104,23 @@ def test_apply_llm_settings_local_model_selects_mlx() -> None:
     assert env == {"CAPDEP_LLM_MODEL": "mlx/some/model", "CAPDEP_LLM_BACKEND": "mlx"}
 
 
-def test_apply_llm_settings_env_wins_and_empty_is_noop() -> None:
-    env = {"CAPDEP_LLM_MODEL": "exported"}
+def test_apply_llm_settings_overrides_launcher_env_and_empty_is_noop() -> None:
+    env = {
+        "CAPDEP_LLM_MODEL": "/Users/x/Models/local",
+        "CAPDEP_LLM_BACKEND": "mlx",
+    }
     apply_llm_settings(DaemonSettings(llm_model="claude-sonnet-5-5"), env)
-    assert env == {"CAPDEP_LLM_MODEL": "exported"}
-    empty: dict[str, str] = {}
-    apply_llm_settings(DaemonSettings(), empty)
-    assert empty == {}
+    assert env["CAPDEP_LLM_MODEL"] == "claude-sonnet-5-5"
+    assert env["CAPDEP_LLM_BACKEND"] == "litellm"
+    untouched = {"CAPDEP_LLM_MODEL": "exported"}
+    apply_llm_settings(DaemonSettings(), untouched)
+    assert untouched == {"CAPDEP_LLM_MODEL": "exported"}
 
 
 def test_apply_llm_settings_defaults_to_process_environ(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    for name in ("CAPDEP_LLM_MODEL", "CAPDEP_LLM_BACKEND", "CAPDEP_ALLOW_REMOTE_LLM"):
-        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(os, "environ", {"HOME": "/nonexistent"})
     apply_llm_settings(DaemonSettings(llm_model="mlx/x"))
     assert os.environ["CAPDEP_LLM_MODEL"] == "mlx/x"
-    monkeypatch.delenv("CAPDEP_LLM_MODEL")
-    monkeypatch.delenv("CAPDEP_LLM_BACKEND")
+    assert os.environ["CAPDEP_LLM_BACKEND"] == "mlx"
