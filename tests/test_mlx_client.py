@@ -8,6 +8,7 @@ depend on host GPU visibility and cached model weights.
 from __future__ import annotations
 
 import asyncio
+import sys
 import threading
 from importlib import import_module
 from types import SimpleNamespace
@@ -499,6 +500,9 @@ async def test_streaming_traces_load_prefill_and_completion_without_content(tmp_
             get_peak_memory=lambda: 3,
         ),
     )
+    # Another test may have imported the real mlx.core, which adds a
+    # cache_released stage; hide it so this trace is deterministic.
+    monkeypatch.delitem(sys.modules, "mlx.core", raising=False)
     response = await client.respond([], [])
     assert response.content == "PRIVATE-RESPONSE"
     assert "PRIVATE-RESPONSE" not in path.read_text()
